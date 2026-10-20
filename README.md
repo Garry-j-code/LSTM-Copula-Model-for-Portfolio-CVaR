@@ -1,0 +1,151 @@
+# Feature-Enriched LSTM-Copula Models for Portfolio CVaR
+
+This project forecasts one-day Conditional Value-at-Risk (CVaR) for a multi-asset ETF portfolio in two stages:
+
+1. **Per-asset forecast.** For each asset, an LSTM forecasts tomorrow's return distribution, a skewed Student-t.
+2. **Joint model.** A copula captures how the assets move together.
+
+It builds on Xu et al. (2025) and tests whether adding volatility and macro features to the LSTM improves the risk forecasts. The comparison models are historical simulation, a copula on empirical marginals, and GARCH-copula.
+
+## Requirements
+
+- Python 3.11
+- A free FRED API key ([get one here](https://fred.stlouisfed.org/docs/api/api_key.html))
+
+## Setup
+
+**1. Clone the repository**
+
+```
+git clone https://github.com/Garry-j-code/LSTM-Copula-Model-for-Portfolio-CVaR.git
+cd LSTM-Copula-Model-for-Portfolio-CVaR
+```
+
+**2. Install the dependencies**
+
+Run this from the repository root:
+
+```
+pip install -r requirements.txt
+```
+
+This installs all the libraries, plus this project's own code (`src/cvar`) in editable mode, so the scripts can import it and your edits take effect without reinstalling.
+
+**3. Add your FRED API key**
+
+Copy the example environment file:
+
+```
+cp .env.example .env
+```
+
+Then open `.env` and replace the placeholder with your key:
+
+```
+FRED_API_KEY=your-fred-api-key
+```
+
+`.env` is ignored by git, so your key is never committed.
+
+## Running the data pipeline
+
+```
+python scripts/run_pipeline.py
+```
+
+This does the following for each asset in `config.TICKERS`:
+
+1. **Fetch.** It downloads daily adjusted prices from Yahoo Finance and the implied-volatility and macro series from FRED, then caches them in `data/raw/`.
+2. **Align.** It puts everything on the NYSE trading calendar. A FRED series with no value on a trading day (e.g. a bond-market holiday) takes the previous value, at most 5 days back.
+3. **Compute returns.** It computes log returns in percent from adjusted close prices. No outliers are removed.
+4. **Report problems.** It prints a data-quality report: missing or duplicate dates, invalid prices, and the largest moves.
+5. **Save.** It writes one cleaned table per asset to `data/processed/<TICKER>.parquet`.
+
+Later runs use the cached raw data. To download everything again:
+
+```
+python scripts/run_pipeline.py --refresh
+```
+
+To process only some tickers:
+
+```
+python scripts/run_pipeline.py SPY
+```
+
+`data/` is not committed; anyone can recreate it by running the pipeline.
+
+## Data
+
+| Source | Series | Used for |
+|---|---|---|
+| Yahoo Finance | Adjusted OHLCV for each ETF | Returns, realized and range volatility |
+| FRED | `VIXCLS` (SPY), `GVZCLS` (GLD) | Implied volatility |
+| FRED | `T10Y2Y`, `BAA10Y` | Yield-curve slope, credit spread |
+
+The sample runs from January 2008 to June 2026 and is split by forecast date:
+
+| Split | Period |
+|---|---|
+| Train | 2008 – 2016 |
+| Validation | 2017 – 2018 |
+| Test | 2019 – June 2026 |
+
+The dates, tickers and FRED series are set in `src/cvar/config.py`.
+
+## Features
+
+Features are computed on demand from the cleaned tables, so adding or changing a feature set does not require re-running the pipeline.
+
+| Name | Description |
+|---|---|
+| `ret` | Daily log return, in percent |
+| `abs_ret` | Absolute return |
+| `rv<N>` | Realized volatility over the last N days, for any N (e.g. `rv5`, `rv21`, `rv63`) |
+| `park` | Parkinson one-day high-low range volatility |
+| `iv`, `iv_chg` | Implied-volatility index level and its daily change |
+| `slope_chg` | Daily change in the 10Y–2Y Treasury slope |
+| `credit_chg` | Daily change in the Baa–Treasury credit spread |
+
+The proposal's feature sets are defined as presets:
+
+| Preset | Features |
+|---|---|
+| `F0` | `ret` |
+| `F1` | F0 + `abs_ret`, `rv5`, `rv21`, `rv63`, `park` |
+| `F2` | F1 + `iv`, `iv_chg` |
+| `F3` | F1 + `slope_chg`, `credit_chg` |
+
+A feature spec is a list that can mix presets and feature names; duplicates are dropped:
+
+```python
+import pandas as pd
+from cvar.data.dataset import load_splits
+
+table = pd.read_parquet("data/processed/SPY.parquet")
+splits, scaler = load_splits(table, ["F1", "iv", "rv10"])
+
+splits["train"].X  # (samples, 60, features), scaled on training data only
+splits["train"].y  # next-day return, in percent
+```
+
+Each sample forecasts day t from the 60 feature rows t−60 to t−1, so a forecast only uses information available at the previous close. To add a new feature, register a function with the `@feature("name")` decorator in `src/cvar/data/features.py`.
+
+## Project layout
+
+```
+src/cvar/
+  config.py         Tickers, dates, splits, feature presets
+  data/
+    fetch.py        Yahoo Finance and FRED downloads, cached in data/raw/
+    calendar.py     NYSE trading calendar
+    clean.py        Calendar alignment, returns, data-quality report
+    features.py     Named features and feature-spec resolution
+    dataset.py      60-day windows, train-only scaling, train/val/test split
+scripts/
+  run_pipeline.py   Fetch, clean and save the asset tables
+```
+
+## Reference
+
+Xu et al. (2025). LSTM-Copula hybrid approach for forecasting risk in multi-asset portfolios. *Preprints.org*. doi: [10.20944/preprints202505.0610.v1](https://doi.org/10.20944/preprints202505.0610.v1)

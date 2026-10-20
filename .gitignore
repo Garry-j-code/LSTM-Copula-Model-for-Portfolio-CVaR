@@ -16,6 +16,7 @@ env/
 # Environment / secrets
 .env
 .env.*
+!.env.example
 
 # Jupyter
 .ipynb_checkpoints/
@@ -30,6 +31,7 @@ htmlcov/
 # Data and model artifacts
 data/raw/
 data/cache/
+data/processed/
 *.h5
 *.hdf5
 *.keras
