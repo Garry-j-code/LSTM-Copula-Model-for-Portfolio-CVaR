@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+.conda/
+
+# Environment / secrets
+.env
+.env.*
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Testing / tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Data and model artifacts
+data/raw/
+data/cache/
+*.h5
+*.hdf5
+*.keras
+*.pt
+*.pth
+*.ckpt
+*.pkl
+*.joblib
+
+# Experiment tracking / logs
+logs/
+runs/
+mlruns/
+wandb/
+lightning_logs/
+
+# Docs
+lstm_copula_cvar_proposal.pdf
+
+# IDE / editor
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

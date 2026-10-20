@@ -1,0 +1,21 @@
+# Core
+numpy==2.4.6
+pandas==2.3.3
+scipy==1.17.1
+
+# Data sources
+yfinance==1.7.0
+fredapi==0.5.2
+pandas_market_calendars==5.5.0
+
+# Models
+torch==2.14.1
+arch==8.0.0
+copulae==0.8.0
+scikit-learn==1.9.1
+
+# Diagnostics and backtests (Ljung-Box, ARCH-LM, Diebold-Mariano)
+statsmodels==0.15.0
+
+# Plots
+matplotlib==3.11.2
