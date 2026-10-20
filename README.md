@@ -12,6 +12,7 @@ It builds on Xu et al. (2025) and tests whether adding volatility and macro feat
 | Document | What it is |
 |---|---|
 | [docs/results/distribution_checks/README.md](docs/results/distribution_checks/README.md) | Section 5.3 checks on the 2008–2016 training data for SPY and GLD: raw-return moments, GARCH(1,1) fit, normal vs Student-t vs skewed-t fits to the residuals, and the test of whether skew is needed. Concludes that the skewed-t is the right distribution. |
+| [docs/results/lstm_F0/README.md](docs/results/lstm_F0/README.md) | First LSTM run with feature set F0 (past returns only) for SPY and GLD, compared with GARCH(1,1)-skewed-t on the 2017–2018 validation data: log-likelihood, Diebold-Mariano test, residual diagnostics and PIT histograms. |
 
 ## Requirements
 
@@ -144,6 +145,7 @@ Each analysis script writes its results to its own folder in `docs/results/`. Th
 | Analysis | Command | Results |
 |---|---|---|
 | Distribution checks (section 5.3) | `python scripts/distribution_checks.py` | [docs/results/distribution_checks](docs/results/distribution_checks/README.md) |
+| LSTM vs GARCH on validation, F0 | `python scripts/train_lstm.py --features F0` | [docs/results/lstm_F0](docs/results/lstm_F0/README.md) |
 
 ## Testing
 
@@ -170,10 +172,15 @@ src/cvar/
     clean.py        Calendar alignment, returns, data-quality report
     features.py     Named features and feature-spec resolution
     dataset.py      60-day windows, train-only scaling, train/val/test split
+  models/
+    skewt.py        Hansen skewed-t log-density and loss (PyTorch)
+    lstm.py         LSTM forecasting mu and sigma; nu and lambda learned constants
+    train.py        Likelihood training with early stopping on validation
   report.py         Writes results pages to docs/results/
 scripts/
   run_pipeline.py          Fetch, clean and save the asset tables
   distribution_checks.py   Section 5.3: GARCH residuals and skewed-t fit
+  train_lstm.py            Train the LSTM per asset and compare with GARCH on validation
 tests/              pytest suite (synthetic data)
 docs/results/       Results of each analysis (tables, figures, findings)
 ```
