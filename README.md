@@ -7,6 +7,12 @@ This project forecasts one-day Conditional Value-at-Risk (CVaR) for a multi-asse
 
 It builds on Xu et al. (2025) and tests whether adding volatility and macro features to the LSTM improves the risk forecasts. The comparison models are historical simulation, a copula on empirical marginals, and GARCH-copula.
 
+## Documentation index
+
+| Document | What it is |
+|---|---|
+| [docs/results/distribution_checks/README.md](docs/results/distribution_checks/README.md) | Section 5.3 checks on the 2008–2016 training data for SPY and GLD: raw-return moments, GARCH(1,1) fit, normal vs Student-t vs skewed-t fits to the residuals, and the test of whether skew is needed. Concludes that the skewed-t is the right distribution. |
+
 ## Requirements
 
 - Python 3.11
