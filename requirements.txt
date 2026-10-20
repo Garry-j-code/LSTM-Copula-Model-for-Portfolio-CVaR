@@ -19,3 +19,11 @@ statsmodels==0.15.0
 
 # Plots
 matplotlib==3.11.2
+
+# Config, storage (pyarrow is pandas' parquet engine) and tests
+python-dotenv==1.2.4
+pyarrow==26.0.0
+pytest==9.1.1
+
+# This project's own code (src/cvar), editable. Run pip from the repo root.
+-e .
