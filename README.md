@@ -131,6 +131,20 @@ splits["train"].y  # next-day return, in percent
 
 Each sample forecasts day t from the 60 feature rows t−60 to t−1, so a forecast only uses information available at the previous close. To add a new feature, register a function with the `@feature("name")` decorator in `src/cvar/data/features.py`.
 
+## Testing
+
+```
+pytest
+```
+
+The tests use synthetic data, so they need no network access or API key. They check:
+
+- **No look-ahead:** changing the data on day t never changes an input used to forecast day t.
+- **Window alignment:** each sample's window ends the day before its forecast date.
+- **Train-only scaling:** the scaler ignores data after the training period.
+- **Features:** formulas, and how presets and feature names combine.
+- **Cleaning:** forward-fill limits, and problems are reported without changing the data.
+
 ## Project layout
 
 ```
@@ -144,6 +158,7 @@ src/cvar/
     dataset.py      60-day windows, train-only scaling, train/val/test split
 scripts/
   run_pipeline.py   Fetch, clean and save the asset tables
+tests/              pytest suite (synthetic data)
 ```
 
 ## Reference
