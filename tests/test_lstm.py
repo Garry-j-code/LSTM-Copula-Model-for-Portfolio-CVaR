@@ -56,6 +56,27 @@ def test_seeds_stop_together_on_averaged_validation_loss():
         assert mean_nll(model, val_split) == val
 
 
+def test_tail_shape_is_learned():
+    """nu should move well away from its starting value of 6 toward the true 4."""
+    rng = np.random.default_rng(0)
+    r = rng.standard_t(4, 2500) / np.sqrt(2)  # unit variance, nu = 4
+    X = np.zeros((2500, 5, 1), dtype=np.float32)
+    split = Split(X[:2000], r[:2000].astype(np.float32), pd.RangeIndex(2000))
+    val = Split(X[2000:], r[2000:].astype(np.float32), pd.RangeIndex(500))
+    (model,), _ = train(split, val, TrainConfig(hidden=4, max_epochs=20, patience=20,
+                                                 seeds=(0,)))
+    assert predict(model, val)["nu"] < 5
+
+
+def test_learning_rate_drops_when_validation_stalls():
+    train_split, val_split = garch_like_split(300, 0), garch_like_split(100, 1)
+    cfg = TrainConfig(hidden=4, max_epochs=40, patience=40, lr_patience=3, seeds=(0,))
+    _, history = train(train_split, val_split, cfg)
+    assert history.lr[0] == cfg.lr
+    assert history.lr.min() < cfg.lr
+    assert np.all(np.diff(history.lr) <= 0)
+
+
 def test_training_is_reproducible():
     train_split, val_split = garch_like_split(300, 0), garch_like_split(100, 1)
     cfg = TrainConfig(hidden=4, max_epochs=3, seeds=(0, 1))

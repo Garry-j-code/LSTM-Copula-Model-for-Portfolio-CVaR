@@ -48,18 +48,22 @@ def make_windows(features: pd.DataFrame, target: pd.Series,
 
 
 def load_splits(table: pd.DataFrame, spec: str | list[str],
+                train_end: str = config.TRAIN_END, val_end: str = config.VAL_END,
+                end: str | None = None,
                 lookback: int = config.LOOKBACK) -> tuple[dict[str, Split], Scaler]:
-    """Scaled train/val/test windows for one asset.
+    """Scaled train/val/test windows for one asset, split by forecast date.
 
+    train: up to train_end; val: after train_end up to val_end; test: after
+    val_end up to end (or the last date). The scaler sees rows up to train_end only.
     `spec` is a feature spec as in features.resolve, e.g. "F1" or ["F1", "iv"].
     """
     features = build_features(table, spec)
-    scaler = Scaler().fit(features, config.TRAIN_END)
+    scaler = Scaler().fit(features, train_end)
     X, y, dates = make_windows(scaler.transform(features), table["ret"], lookback)
 
-    train = dates <= config.TRAIN_END
-    val = (dates > config.TRAIN_END) & (dates <= config.VAL_END)
-    test = dates > config.VAL_END
+    train = dates <= train_end
+    val = (dates > train_end) & (dates <= val_end)
+    test = (dates > val_end) & (dates <= (end or dates[-1]))
     splits = {name: Split(X[mask], y[mask], dates[mask])
               for name, mask in (("train", train), ("val", val), ("test", test))}
     return splits, scaler

@@ -16,60 +16,16 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import statsmodels.api as sm
 import torch
-from arch import arch_model
-from arch.univariate import SkewStudent
-from scipy import stats
-from statsmodels.stats.diagnostic import acorr_ljungbox, het_arch
 
 from cvar import config
 from cvar.data.dataset import load_splits
 from cvar.data.features import resolve
-from cvar.models.skewt import skewt_nll
+from cvar.evaluation.metrics import (average_forecast, daily_nll, dm_test, pit,
+                                     residual_diagnostics)
+from cvar.models.garch import garch_forecasts
 from cvar.models.train import TrainConfig, predict, train
 from cvar.report import md_table, provenance, results_dir, write_page
-
-LAGS = 10
-
-
-def garch_forecasts(table: pd.DataFrame, dates: pd.DatetimeIndex) -> dict:
-    """GARCH(1,1)-skewed-t fit on training data, filtered one day ahead over `dates`."""
-    r = table["ret"].loc[:dates[-1]].dropna()
-    am = arch_model(r, mean="Constant", vol="GARCH", p=1, q=1, dist="skewt")
-    params = am.fit(last_obs=dates[0], disp="off").params
-    sigma = am.fix(params).conditional_volatility.reindex(dates).to_numpy()
-    return {"mu": np.full(len(dates), params["mu"]), "sigma": sigma,
-            "nu": params["eta"], "lam": params["lambda"]}
-
-
-def average_forecast(forecasts: list[dict]) -> dict:
-    """Seed-averaged LSTM forecast: the mean of each parameter across seeds."""
-    return {k: np.mean([f[k] for f in forecasts], axis=0) for k in forecasts[0]}
-
-
-def daily_nll(y: np.ndarray, f: dict) -> np.ndarray:
-    t = lambda v: torch.as_tensor(v, dtype=torch.float64)  # noqa: E731
-    return skewt_nll(t(y), t(f["mu"]), t(f["sigma"]), t(f["nu"]), t(f["lam"])).numpy()
-
-
-def diagnostics(y: np.ndarray, f: dict) -> tuple[dict, np.ndarray]:
-    """Filter checks from section 8 on the standardized residuals."""
-    z = (y - f["mu"]) / f["sigma"]
-    u = SkewStudent().cdf(z, [f["nu"], f["lam"]])
-    row = {
-        f"LB({LAGS}) z p": acorr_ljungbox(z, lags=[LAGS])["lb_pvalue"].iloc[0],
-        f"LB({LAGS}) z^2 p": acorr_ljungbox(z ** 2, lags=[LAGS])["lb_pvalue"].iloc[0],
-        f"ARCH-LM({LAGS}) p": het_arch(z, nlags=LAGS, result_object=False)[1],
-        "PIT KS p": stats.kstest(u, "uniform").pvalue,
-    }
-    return row, u
-
-
-def nll_difference(a: np.ndarray, b: np.ndarray) -> tuple[float, float]:
-    """Mean of a - b with a Newey-West t-statistic (a Diebold-Mariano test on log scores)."""
-    fit = sm.OLS(a - b, np.ones(len(a))).fit(cov_type="HAC", cov_kwds={"maxlags": 5})
-    return float(fit.params[0]), float(fit.tvalues[0])
 
 
 def run(ticker: str, spec: list[str], cfg: TrainConfig, outdir, runs_dir) -> dict:
@@ -86,14 +42,15 @@ def run(ticker: str, spec: list[str], cfg: TrainConfig, outdir, runs_dir) -> dic
     garch = garch_forecasts(table, va.dates)
     seed_nll = np.array([daily_nll(va.y, f) for f in per_seed])  # (seeds, days)
     nll = {"LSTM": seed_nll.mean(axis=0), "GARCH": daily_nll(va.y, garch)}
-    diff, tstat = nll_difference(nll["LSTM"], nll["GARCH"])
+    diff, tstat = dm_test(nll["LSTM"], nll["GARCH"])
     seed_sd = seed_nll.mean(axis=1).std(ddof=1) if len(models) > 1 else 0.0
 
-    diag, pit = {}, {}
+    diag, pits = {}, {}
     for name, f in (("LSTM", lstm), ("GARCH", garch)):
-        diag[name], pit[name] = diagnostics(va.y, f)
+        pits[name] = pit(va.y, f)
+        diag[name] = residual_diagnostics((va.y - f["mu"]) / f["sigma"], pits[name])
 
-    plot(ticker, history, va, lstm, garch, pit, outdir / f"{ticker}.png")
+    plot(ticker, history, va, lstm, garch, pits, outdir / f"{ticker}.png")
     return {
         "summary": {
             "train start": str(tr.dates[0].date()), "n train": len(tr.y), "n val": len(va.y),

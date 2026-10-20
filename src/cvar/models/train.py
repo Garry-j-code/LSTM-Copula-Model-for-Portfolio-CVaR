@@ -16,6 +16,12 @@ class TrainConfig:
     hidden: int = 32
     layers: int = 1
     lr: float = 1e-3
+    # nu and lambda are single scalars with weak gradients, so they get a larger
+    # step than the network weights; otherwise they barely move from their start.
+    shape_lr: float = 1e-2
+    # Halve both learning rates after this many epochs without validation improvement.
+    lr_patience: int = 5
+    lr_factor: float = 0.5
     batch_size: int = 64
     max_epochs: int = 200
     patience: int = 20      # epochs without validation improvement before stopping
@@ -27,6 +33,7 @@ class TrainConfig:
 class History:
     train_nll: np.ndarray   # (epochs, seeds)
     val_nll: np.ndarray     # (epochs, seeds)
+    lr: np.ndarray          # (epochs,) network learning rate used in each epoch
     best_epoch: int         # chosen on the seed-averaged validation loss
 
 
@@ -48,13 +55,21 @@ def train_epoch(model: SkewTLSTM, optimizer, rng: np.random.Generator,
         optimizer.step()
 
 
+def make_optimizer(model: SkewTLSTM, cfg: TrainConfig) -> torch.optim.Adam:
+    shape = [model.raw_nu, model.raw_lam]
+    network = [p for p in model.parameters() if all(p is not s for s in shape)]
+    return torch.optim.Adam([{"params": network, "lr": cfg.lr},
+                             {"params": shape, "lr": cfg.shape_lr}])
+
+
 def train(train_split: Split, val_split: Split,
           cfg: TrainConfig = TrainConfig()) -> tuple[list[SkewTLSTM], History]:
     """Train one model per seed in lockstep and stop on the seed-averaged validation loss.
 
     All models are returned at the same epoch: the one where validation loss
     averaged across seeds is lowest. The average is much less noisy than any
-    single seed's curve, so the stopping point depends less on luck.
+    single seed's curve, so the stopping point depends less on luck. When the
+    average stalls for cfg.lr_patience epochs, all learning rates are reduced.
     """
     models, optimizers, rngs = [], [], []
     for seed in cfg.seeds:
@@ -62,13 +77,15 @@ def train(train_split: Split, val_split: Split,
         model = SkewTLSTM(train_split.X.shape[2], cfg.hidden, cfg.layers,
                           init_sigma=float(train_split.y.std()))
         models.append(model)
-        optimizers.append(torch.optim.Adam(model.parameters(), lr=cfg.lr))
+        optimizers.append(make_optimizer(model, cfg))
         rngs.append(np.random.default_rng(seed))
     X, y = torch.from_numpy(train_split.X), torch.from_numpy(train_split.y)
 
-    train_nll, val_nll = [], []
+    train_nll, val_nll, lrs = [], [], []
     best_val, best_epoch, best_states = np.inf, 0, None
+    last_improvement = 0
     for epoch in range(cfg.max_epochs):
+        lrs.append(optimizers[0].param_groups[0]["lr"])
         for model, optimizer, rng in zip(models, optimizers, rngs):
             train_epoch(model, optimizer, rng, X, y, cfg)
         train_nll.append([mean_nll(m, train_split) for m in models])
@@ -77,12 +94,18 @@ def train(train_split: Split, val_split: Split,
         if np.mean(val_nll[-1]) < best_val:
             best_val, best_epoch = np.mean(val_nll[-1]), epoch
             best_states = [copy.deepcopy(m.state_dict()) for m in models]
+            last_improvement = epoch
         elif epoch - best_epoch >= cfg.patience:
             break
+        elif epoch - last_improvement >= cfg.lr_patience:
+            for optimizer in optimizers:
+                for group in optimizer.param_groups:
+                    group["lr"] *= cfg.lr_factor
+            last_improvement = epoch
 
     for model, state in zip(models, best_states):
         model.load_state_dict(state)
-    return models, History(np.array(train_nll), np.array(val_nll), best_epoch)
+    return models, History(np.array(train_nll), np.array(val_nll), np.array(lrs), best_epoch)
 
 
 def predict(model: SkewTLSTM, split: Split) -> dict[str, np.ndarray]:
