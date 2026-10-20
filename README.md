@@ -131,6 +131,14 @@ splits["train"].y  # next-day return, in percent
 
 Each sample forecasts day t from the 60 feature rows t−60 to t−1, so a forecast only uses information available at the previous close. To add a new feature, register a function with the `@feature("name")` decorator in `src/cvar/data/features.py`.
 
+## Results
+
+Each analysis script writes its results to its own folder in `docs/results/`. The folder holds a `README.md` with tables and figures, plus the command and commit that produced them. Each page ends with a hand-written **Findings** section that is kept when the script is re-run.
+
+| Analysis | Command | Results |
+|---|---|---|
+| Distribution checks (section 5.3) | `python scripts/distribution_checks.py` | [docs/results/distribution_checks](docs/results/distribution_checks/README.md) |
+
 ## Testing
 
 ```
@@ -156,9 +164,12 @@ src/cvar/
     clean.py        Calendar alignment, returns, data-quality report
     features.py     Named features and feature-spec resolution
     dataset.py      60-day windows, train-only scaling, train/val/test split
+  report.py         Writes results pages to docs/results/
 scripts/
-  run_pipeline.py   Fetch, clean and save the asset tables
+  run_pipeline.py          Fetch, clean and save the asset tables
+  distribution_checks.py   Section 5.3: GARCH residuals and skewed-t fit
 tests/              pytest suite (synthetic data)
+docs/results/       Results of each analysis (tables, figures, findings)
 ```
 
 ## Reference
