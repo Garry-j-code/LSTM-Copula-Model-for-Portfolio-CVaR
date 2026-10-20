@@ -57,9 +57,15 @@ These are what make the results valid. Breaking any of them silently invalidates
 
 ## Git
 
+- **All new code goes through a pull request.** Never commit or push directly to `main`.
+  - Create a branch from an up-to-date `main` with a short descriptive name, e.g. `feature/lstm-model` or `fix/fred-alignment`.
+  - Push the branch and open a PR into `main` (e.g. with `gh pr create`).
+  - The PR description says what changed and why, how it was tested, and links any new results pages. No AI attribution lines.
+  - `pytest` must pass before the PR is opened.
+  - One logical change per PR. Results generated from new code go in the same PR, as a separate commit after the code.
 - **Never commit:** `.env`, `data/`, `.venv/`, or the proposal PDF. `.gitignore` covers them, so don't force-add them.
 - **Commit messages:** an imperative summary line, plus a short bullet body for larger changes. No AI or co-author attribution lines.
-- **Commit and push only when asked.** Keep unrelated changes in separate commits.
+- **Commit, push and open PRs only when asked.** Keep unrelated changes in separate commits.
 
 ## Environment
 
