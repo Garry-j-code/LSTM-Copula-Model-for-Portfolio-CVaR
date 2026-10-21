@@ -21,6 +21,10 @@ MACRO = {"slope": "T10Y2Y", "credit": "BAA10Y"}
 TRAIN_END = "2016-12-31"
 VAL_END = "2018-12-31"
 
+# Walk-forward validation scores each year from this one up to the end of
+# validation, with models trained on earlier years (cvar.evaluation.walkforward).
+WALKFORWARD_FIRST_YEAR = 2013
+
 LOOKBACK = 60
 
 # Days a FRED value may be carried forward over a missing observation.
