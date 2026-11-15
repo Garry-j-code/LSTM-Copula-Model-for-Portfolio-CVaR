@@ -43,3 +43,9 @@ VAR_LEVELS = (0.95, 0.99)
 
 # Monte Carlo replications for the Acerbi-Szekely Z2 p-value.
 Z2_MC_REPS = 10_000
+
+# Copula stage: rolling window of PITs (days), joint draws per day, and the
+# seed for those draws. Copula parameters are refit at the start of each month.
+COPULA_WINDOW = 500
+N_SIM = 10_000
+SIM_SEED = 0

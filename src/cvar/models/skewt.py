@@ -2,7 +2,10 @@
 
 import math
 
+import numpy as np
 import torch
+from scipy import stats
+from scipy.special import gammaln
 
 
 def skewt_logpdf(z: torch.Tensor, nu: torch.Tensor, lam: torch.Tensor) -> torch.Tensor:
@@ -27,3 +30,35 @@ def skewt_nll(r: torch.Tensor, mu: torch.Tensor, sigma: torch.Tensor,
     This is the loss in proposal section 5.2: log sigma - log f_z((r - mu) / sigma).
     """
     return torch.log(sigma) - skewt_logpdf((r - mu) / sigma, nu, lam)
+
+
+def _abc(nu, lam):
+    """Hansen's constants a, b (c is the Student-t normalizer), as numpy arrays."""
+    nu, lam = np.asarray(nu, dtype=float), np.asarray(lam, dtype=float)
+    c = np.exp(gammaln((nu + 1) / 2) - gammaln(nu / 2)) / np.sqrt(np.pi * (nu - 2))
+    a = 4 * lam * c * (nu - 2) / (nu - 1)
+    return a, np.sqrt(1 + 3 * lam ** 2 - a ** 2)
+
+
+def skewt_cdf(z, nu, lam) -> np.ndarray:
+    """CDF of the standardized skewed-t. nu and lam broadcast against z."""
+    z, nu, lam = np.broadcast_arrays(np.asarray(z, dtype=float), nu, lam)
+    a, b = _abc(nu, lam)
+    left = z < -a / b
+    side = np.where(left, 1 - lam, 1 + lam)
+    t = stats.t.cdf((b * z + a) / side * np.sqrt(nu / (nu - 2)), nu)
+    return np.where(left, (1 - lam) * t, (1 - lam) / 2 + (1 + lam) * (t - 0.5))
+
+
+def skewt_ppf(u, nu, lam) -> np.ndarray:
+    """Inverse CDF (quantile function) of the standardized skewed-t.
+
+    Used to turn a copula's uniform draws back into standardized shocks. nu and
+    lam broadcast against u, so each column can have its own shape.
+    """
+    u, nu, lam = np.broadcast_arrays(np.asarray(u, dtype=float), nu, lam)
+    a, b = _abc(nu, lam)
+    left = u < (1 - lam) / 2
+    side = np.where(left, 1 - lam, 1 + lam)
+    q = np.where(left, u / (1 - lam), (u - (1 - lam) / 2) / (1 + lam) + 0.5)
+    return (side * stats.t.ppf(q, nu) * np.sqrt((nu - 2) / nu) - a) / b

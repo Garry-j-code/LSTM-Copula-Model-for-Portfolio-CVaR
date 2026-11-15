@@ -171,6 +171,8 @@ The tests use synthetic data, so they need no network access or API key. They ch
 - **Train-only scaling:** the scaler ignores data after the training period.
 - **Features:** formulas, and how presets and feature names combine.
 - **Cleaning:** forward-fill limits, and problems are reported without changing the data.
+- **Skewed-t:** the CDF and inverse CDF match `arch` and invert each other.
+- **Copula:** parameter recovery, calibrated VaR on synthetic data with known marginals, and a no-look-ahead test on the rolling window (checked to fail on a leaky version).
 - **Backtests:** Kupiec, Christoffersen, Acerbi-Szekely Z2 and FZ0 against hand-computed values and synthetic data with a known answer.
 
 ## Project layout
@@ -185,10 +187,11 @@ src/cvar/
     features.py     Named features and feature-spec resolution
     dataset.py      60-day windows, train-only scaling, train/val/test split
   models/
-    skewt.py        Hansen skewed-t log-density and loss (PyTorch)
+    skewt.py        Hansen skewed-t log-density and loss (PyTorch); CDF and inverse CDF (numpy)
     lstm.py         LSTM forecasting mu and sigma; nu and lambda learned constants
     train.py        Likelihood training of several seeds, early stopping on their mean loss
     garch.py        GARCH(1,1)-skewed-t benchmark forecasts
+    copula.py       Gaussian and Student-t copulas on PITs; rolling Monte Carlo portfolio VaR and CVaR
   evaluation/
     metrics.py      NLL, Diebold-Mariano test, PIT and residual diagnostics
     backtests.py    Portfolio VaR/CVaR backtests: Kupiec, Christoffersen, Acerbi-Szekely Z2, FZ0
