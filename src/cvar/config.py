@@ -70,3 +70,13 @@ Z2_MC_REPS = 10_000
 COPULA_WINDOW = 500
 N_SIM = 10_000
 SIM_SEED = 0
+
+# Two analysis periods. "selection" is walk-forward over 2013-2018 and is where the
+# configuration is chosen; "test" (2019 to END) is run once, after it is frozen.
+TEST_FIRST_YEAR = 2019
+
+# Stress window reported separately (proposal section 8).
+STRESS_WINDOW = ("2020-02-01", "2020-04-30")
+
+# Cached forecasts and risk results (data/cache is git-ignored).
+CACHE_DIR = ROOT / "data" / "cache"
