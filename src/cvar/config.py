@@ -37,3 +37,9 @@ F1 = F0 + ["abs_ret", "rv5", "rv21", "rv63", "park"]
 F2 = F1 + ["iv", "iv_chg"]
 F3 = F1 + ["slope_chg", "credit_chg"]
 FEATURE_SETS = {"F0": F0, "F1": F1, "F2": F2, "F3": F3}
+
+# Portfolio risk measure: 1-day VaR and CVaR at these confidence levels.
+VAR_LEVELS = (0.95, 0.99)
+
+# Monte Carlo replications for the Acerbi-Szekely Z2 p-value.
+Z2_MC_REPS = 10_000

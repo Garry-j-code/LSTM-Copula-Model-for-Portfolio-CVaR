@@ -171,6 +171,7 @@ The tests use synthetic data, so they need no network access or API key. They ch
 - **Train-only scaling:** the scaler ignores data after the training period.
 - **Features:** formulas, and how presets and feature names combine.
 - **Cleaning:** forward-fill limits, and problems are reported without changing the data.
+- **Backtests:** Kupiec, Christoffersen, Acerbi-Szekely Z2 and FZ0 against hand-computed values and synthetic data with a known answer.
 
 ## Project layout
 
@@ -190,7 +191,9 @@ src/cvar/
     garch.py        GARCH(1,1)-skewed-t benchmark forecasts
   evaluation/
     metrics.py      NLL, Diebold-Mariano test, PIT and residual diagnostics
+    backtests.py    Portfolio VaR/CVaR backtests: Kupiec, Christoffersen, Acerbi-Szekely Z2, FZ0
     walkforward.py  Walk-forward folds: train, early-stop year, scored year
+  risk.py           VaR and CVaR of simulated loss draws
   report.py         Writes results pages to docs/results/
 scripts/
   run_pipeline.py          Fetch, clean and save the asset tables
