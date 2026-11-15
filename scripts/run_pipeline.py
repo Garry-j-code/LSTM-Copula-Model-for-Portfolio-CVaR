@@ -10,7 +10,7 @@ import pandas as pd
 from cvar import config
 from cvar.data.calendar import nyse_sessions
 from cvar.data.clean import align_fred, clean_prices
-from cvar.data.fetch import fetch_fred, fetch_prices
+from cvar.data.fetch import fetch_fred, fetch_prices, fetch_series
 
 
 def print_report(title: str, report: dict) -> None:
@@ -24,7 +24,8 @@ def print_report(title: str, report: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("tickers", nargs="*", default=config.TICKERS)
+    parser.add_argument("tickers", nargs="*", default=config.TICKERS + list(config.SWAPS.values()),
+                        help="default: the main tickers and the sensitivity swaps")
     parser.add_argument("--refresh", action="store_true", help="re-download raw data")
     args = parser.parse_args()
 
@@ -42,9 +43,11 @@ def main() -> None:
         print(f"\n{ticker}")
         prices, report = clean_prices(fetch_prices(ticker, args.refresh), sessions)
         print_report("prices", report)
+        if ticker in config.KNOWN_ISSUES:
+            print(f"  KNOWN ISSUE: {config.KNOWN_ISSUES[ticker]}")
 
         iv_id = config.IMPLIED_VOL[ticker]
-        iv, report = align_fred(fetch_fred(iv_id, args.refresh), sessions,
+        iv, report = align_fred(fetch_series(iv_id, args.refresh), sessions,
                                 config.FRED_FFILL_LIMIT)
         print_report(iv_id, report)
 

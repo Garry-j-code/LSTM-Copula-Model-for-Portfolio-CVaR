@@ -9,10 +9,31 @@ PROCESSED_DIR = ROOT / "data" / "processed"
 START = "2008-01-01"
 END = "2026-06-30"
 
-TICKERS = ["SPY", "GLD"]
+# The proposal's ten ETFs: US large-cap, tech and small-cap equity, developed and
+# emerging equity, long Treasuries, investment-grade and high-yield credit, gold, crude oil.
+TICKERS = ["SPY", "QQQ", "IWM", "EFA", "EEM", "TLT", "LQD", "HYG", "GLD", "USO"]
 
-# FRED implied-volatility index for each asset (F2).
-IMPLIED_VOL = {"SPY": "VIXCLS", "GLD": "GVZCLS"}
+# Sensitivity run: swap one asset for another (proposal section 4). USO changed its
+# futures-roll methodology and had a reverse split in 2020, so DBC replaces it.
+SWAPS = {"USO": "DBC"}
+
+# Implied-volatility index for each asset (F2): a FRED series ID, or a Yahoo
+# Finance symbol starting with "^" (MOVE is not on FRED). DBC, a broad commodity
+# fund led by energy, uses the crude-oil index.
+IMPLIED_VOL = {
+    "SPY": "VIXCLS", "QQQ": "VXNCLS", "IWM": "RVXCLS", "EFA": "VIXCLS", "EEM": "VIXCLS",
+    "TLT": "^MOVE", "LQD": "^MOVE", "HYG": "VIXCLS", "GLD": "GVZCLS", "USO": "OVXCLS",
+    "DBC": "OVXCLS",
+}
+
+# Data problems we know about but do not fix (no outlier removal). They are
+# printed in the data-quality report next to the ticker.
+KNOWN_ISSUES = {
+    "USO": ("Changed its futures-roll methodology in 2020 and had a 1-for-8 reverse split "
+            "on 2020-04-29 (Yahoo adjusts prices for it). Returns around April 2020, "
+            "when front-month crude futures traded below zero, are not comparable with "
+            "other years. Sensitivity run: swap in DBC (config.SWAPS)."),
+}
 
 # FRED macro series (F3).
 MACRO = {"slope": "T10Y2Y", "credit": "BAA10Y"}

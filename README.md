@@ -61,12 +61,12 @@ FRED_API_KEY=your-fred-api-key
 python scripts/run_pipeline.py
 ```
 
-This does the following for each asset in `config.TICKERS`:
+This does the following for each asset in `config.TICKERS`, plus the sensitivity swaps in `config.SWAPS` (DBC for USO):
 
-1. **Fetch.** It downloads daily adjusted prices from Yahoo Finance and the implied-volatility and macro series from FRED, then caches them in `data/raw/`.
+1. **Fetch.** It downloads daily adjusted prices from Yahoo Finance, the implied-volatility indices from FRED (MOVE from Yahoo, where it is `^MOVE`) and the macro series from FRED, then caches them in `data/raw/`.
 2. **Align.** It puts everything on the NYSE trading calendar. A FRED series with no value on a trading day (e.g. a bond-market holiday) takes the previous value, at most 5 days back.
 3. **Compute returns.** It computes log returns in percent from adjusted close prices. No outliers are removed.
-4. **Report problems.** It prints a data-quality report: missing or duplicate dates, invalid prices, and the largest moves.
+4. **Report problems.** It prints a data-quality report: missing or duplicate dates, invalid prices, and the largest moves, plus any known issue for the ticker (USO: its 2020 roll-methodology change and 1-for-8 reverse split).
 5. **Save.** It writes one cleaned table per asset to `data/processed/<TICKER>.parquet`.
 
 Later runs use the cached raw data. To download everything again:
@@ -87,8 +87,9 @@ python scripts/run_pipeline.py SPY
 
 | Source | Series | Used for |
 |---|---|---|
-| Yahoo Finance | Adjusted OHLCV for each ETF | Returns, realized and range volatility |
-| FRED | `VIXCLS` (SPY), `GVZCLS` (GLD) | Implied volatility |
+| Yahoo Finance | Adjusted OHLCV for SPY, QQQ, IWM, EFA, EEM, TLT, LQD, HYG, GLD, USO (and DBC for the USO sensitivity run) | Returns, realized and range volatility |
+| FRED | `VIXCLS` (SPY, EFA, EEM, HYG), `VXNCLS` (QQQ), `RVXCLS` (IWM), `GVZCLS` (GLD), `OVXCLS` (USO, DBC) | Implied volatility |
+| Yahoo Finance | `^MOVE` (TLT, LQD) | Implied volatility (not on FRED) |
 | FRED | `T10Y2Y`, `BAA10Y` | Yield-curve slope, credit spread |
 
 The sample runs from January 2008 to June 2026 and is split by forecast date:
@@ -171,6 +172,7 @@ The tests use synthetic data, so they need no network access or API key. They ch
 - **Train-only scaling:** the scaler ignores data after the training period.
 - **Features:** formulas, and how presets and feature names combine.
 - **Cleaning:** forward-fill limits, and problems are reported without changing the data.
+- **Config:** the ten ETFs, each one's implied-volatility series, and routing of `^` symbols to Yahoo.
 - **Skewed-t:** the CDF and inverse CDF match `arch` and invert each other.
 - **Copula:** parameter recovery, calibrated VaR on synthetic data with known marginals, and a no-look-ahead test on the rolling window (checked to fail on a leaky version).
 - **Benchmarks:** historical simulation against a direct loop, and no-look-ahead for B1 and B3 (the monthly GARCH refit included).

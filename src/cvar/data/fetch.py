@@ -10,26 +10,48 @@ from fredapi import Fred
 from cvar import config
 
 
+def _download(symbol: str) -> pd.DataFrame:
+    """Daily adjusted OHLCV for one Yahoo Finance symbol, indexed by date."""
+    # yfinance treats `end` as exclusive.
+    end = pd.Timestamp(config.END) + pd.Timedelta(days=1)
+    df = yf.download(symbol, start=config.START, end=end, auto_adjust=True,
+                     progress=False, multi_level_index=False)
+    if df.empty:
+        raise RuntimeError(f"yfinance returned no data for {symbol}")
+    df = df[["Open", "High", "Low", "Close", "Volume"]]
+    df.columns = df.columns.str.lower()
+    df.index = pd.DatetimeIndex(df.index).tz_localize(None).normalize()
+    df.index.name = "date"
+    return df
+
+
 def fetch_prices(ticker: str, refresh: bool = False) -> pd.DataFrame:
     """Daily adjusted OHLCV for one ticker, indexed by date."""
     path = config.RAW_DIR / f"{ticker}.parquet"
     if path.exists() and not refresh:
         return pd.read_parquet(path)
-
-    # yfinance treats `end` as exclusive.
-    end = pd.Timestamp(config.END) + pd.Timedelta(days=1)
-    df = yf.download(ticker, start=config.START, end=end, auto_adjust=True,
-                     progress=False, multi_level_index=False)
-    if df.empty:
-        raise RuntimeError(f"yfinance returned no data for {ticker}")
-    df = df[["Open", "High", "Low", "Close", "Volume"]]
-    df.columns = df.columns.str.lower()
-    df.index = pd.DatetimeIndex(df.index).tz_localize(None).normalize()
-    df.index.name = "date"
-
+    df = _download(ticker)
     config.RAW_DIR.mkdir(parents=True, exist_ok=True)
     df.to_parquet(path)
     return df
+
+
+def fetch_yahoo_index(symbol: str, refresh: bool = False) -> pd.Series:
+    """Daily close of a Yahoo index such as ^MOVE, named by its symbol."""
+    path = config.RAW_DIR / f"{symbol.lstrip('^')}_index.parquet"
+    if path.exists() and not refresh:
+        return pd.read_parquet(path)[symbol]
+    s = _download(symbol)["close"].rename(symbol).astype(float)
+    config.RAW_DIR.mkdir(parents=True, exist_ok=True)
+    s.to_frame().to_parquet(path)
+    return s
+
+
+def fetch_series(series_id: str, refresh: bool = False) -> pd.Series:
+    """A volatility series: from Yahoo if the ID starts with "^", else from FRED."""
+    if series_id.startswith("^"):
+        return fetch_yahoo_index(series_id, refresh)
+    return fetch_fred(series_id, refresh)
 
 
 def fetch_fred(series_id: str, refresh: bool = False) -> pd.Series:
