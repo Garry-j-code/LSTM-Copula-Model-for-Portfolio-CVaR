@@ -173,6 +173,7 @@ The tests use synthetic data, so they need no network access or API key. They ch
 - **Cleaning:** forward-fill limits, and problems are reported without changing the data.
 - **Skewed-t:** the CDF and inverse CDF match `arch` and invert each other.
 - **Copula:** parameter recovery, calibrated VaR on synthetic data with known marginals, and a no-look-ahead test on the rolling window (checked to fail on a leaky version).
+- **Benchmarks:** historical simulation against a direct loop, and no-look-ahead for B1 and B3 (the monthly GARCH refit included).
 - **Backtests:** Kupiec, Christoffersen, Acerbi-Szekely Z2 and FZ0 against hand-computed values and synthetic data with a known answer.
 
 ## Project layout
@@ -190,8 +191,9 @@ src/cvar/
     skewt.py        Hansen skewed-t log-density and loss (PyTorch); CDF and inverse CDF (numpy)
     lstm.py         LSTM forecasting mu and sigma; nu and lambda learned constants
     train.py        Likelihood training of several seeds, early stopping on their mean loss
-    garch.py        GARCH(1,1)-skewed-t benchmark forecasts
+    garch.py        GARCH(1,1)-skewed-t forecasts, fit once or refit monthly
     copula.py       Gaussian and Student-t copulas on PITs; rolling Monte Carlo portfolio VaR and CVaR
+    benchmarks.py   B1 historical simulation, B2 copula on empirical marginals, B3 GARCH-copula
   evaluation/
     metrics.py      NLL, Diebold-Mariano test, PIT and residual diagnostics
     backtests.py    Portfolio VaR/CVaR backtests: Kupiec, Christoffersen, Acerbi-Szekely Z2, FZ0
