@@ -159,6 +159,20 @@ Each analysis script writes its results to its own folder in `docs/results/`. Th
 | LSTM vs GARCH on validation, F0 | `python scripts/train_lstm.py --features F0` | [docs/results/lstm_F0](docs/results/lstm_F0/README.md) |
 | Walk-forward LSTM vs GARCH, F0 | `python scripts/walk_forward.py --features F0` | [docs/results/walkforward_F0](docs/results/walkforward_F0/README.md) |
 
+## Running the portfolio study
+
+Three steps, each caching to `data/cache/` (not committed). Each can be re-run; finished work is skipped.
+
+```
+python scripts/oos_forecasts.py --period selection    # LSTM F0-F3 and GARCH forecasts, per asset
+python scripts/portfolio_risk.py --period selection   # the 13 portfolio models
+python scripts/evaluate.py --period selection         # backtests and results page
+```
+
+`selection` is the walk-forward period 2013-2018, where the configuration is chosen. The `test` period (2019 to June 2026) is run **once**, after the configuration is frozen, and each script then needs `--frozen`. Its copula windows start from the selection-period forecasts, so the first test days use out-of-sample forecasts. Add `--portfolio swap` to `portfolio_risk.py` and `evaluate.py` for the sensitivity run with DBC in place of USO (the forecast script already covers DBC).
+
+The 13 models are B1 historical simulation, B2 (copula on empirical marginals) and B3 (GARCH-copula) with a Gaussian and a t copula each, and LSTM feature sets F0-F3 with both copulas. The portfolio is equal-weight and rebalanced daily, so its return averages simple returns (log returns are converted first); the proposal writes this as w'r on returns. The LSTM marginal is the mean of the three seeds' forecast parameters.
+
 ## Testing
 
 ```
@@ -172,6 +186,8 @@ The tests use synthetic data, so they need no network access or API key. They ch
 - **Train-only scaling:** the scaler ignores data after the training period.
 - **Features:** formulas, and how presets and feature names combine.
 - **Cleaning:** forward-fill limits, and problems are reported without changing the data.
+- **Forecast runs:** the walk-forward LSTM forecasts do not depend on data after the day forecast (checked to fail on a scaler fit on all rows), forecast caching, and the model grid.
+- **Scoring:** NLL and diagnostics on a known model, and backtests that accept right forecasts and reject understated risk.
 - **Config:** the ten ETFs, each one's implied-volatility series, and routing of `^` symbols to Yahoo.
 - **Skewed-t:** the CDF and inverse CDF match `arch` and invert each other.
 - **Copula:** parameter recovery, calibrated VaR on synthetic data with known marginals, and a no-look-ahead test on the rolling window (checked to fail on a leaky version).
@@ -200,6 +216,8 @@ src/cvar/
     metrics.py      NLL, Diebold-Mariano test, PIT and residual diagnostics
     backtests.py    Portfolio VaR/CVaR backtests: Kupiec, Christoffersen, Acerbi-Szekely Z2, FZ0
     walkforward.py  Walk-forward folds: train, early-stop year, scored year
+    runs.py         Out-of-sample forecasts and portfolio risk runs, cached; the 13-model grid
+    scoring.py      Marginal and portfolio scoring tables (NLL, DM, Kupiec, Christoffersen, Z2, FZ0)
   risk.py           VaR and CVaR of simulated loss draws
   report.py         Writes results pages to docs/results/
 scripts/
@@ -207,6 +225,9 @@ scripts/
   distribution_checks.py   Section 5.3: GARCH residuals and skewed-t fit
   train_lstm.py            Quick check: one fit on 2008-2016, compared with GARCH on 2017-2018
   walk_forward.py          Walk-forward validation of the LSTM against GARCH, 2013-2018
+  oos_forecasts.py         Cache LSTM F0-F3 and monthly GARCH out-of-sample forecasts
+  portfolio_risk.py        Run the 13 portfolio VaR/CVaR models
+  evaluate.py              Backtests and results page for a period
 tests/              pytest suite (synthetic data)
 docs/results/       Results of each analysis (tables, figures, findings)
 ```

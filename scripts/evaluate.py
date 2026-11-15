@@ -155,6 +155,8 @@ ARCH-LM, and PIT uniformity), per model. Fewer is better.
 
 {md_table(diagnostics_summary(marginal['diagnostics']))}
 
+The p-values for every asset and model are in [marginal_diagnostics.csv](marginal_diagnostics.csv).
+
 {pieces[0]}
 
 {''.join(chr(10) * 2 + p for p in pieces[1:])}
