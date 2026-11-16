@@ -1,6 +1,6 @@
 # Portfolio CVaR: selection period
 
-Generated 2026-11-15 by `python scripts/evaluate.py` at commit `344dac2`.
+Generated 2026-11-15 by `python scripts/evaluate.py` at commit `6928688`.
 
 LSTM feature sets F0-F3 (3 seeds, parameters averaged across seeds) and benchmarks B1
 (historical simulation), B2 (copula on empirical marginals) and B3 (GARCH-copula), each with
@@ -68,6 +68,17 @@ ARCH-LM, and PIT uniformity), per model. Fewer is better.
 | GARCH | 0 | 2 | 1 | 4 |
 
 The p-values for every asset and model are in [marginal_diagnostics.csv](marginal_diagnostics.csv).
+
+![PIT histograms per asset and model](pit_histograms.png)
+
+## Primary comparison, full period
+
+The headline test, fixed before the test period: F2-t against B3-t on FZ0 (negative = F2-t is better).
+
+| comparison level | FZ0 diff | DM t-stat | p |
+|---|---|---|---|
+| F2-t - B3-t, 95% | -0.03535 | -1.532 | 0.1256 |
+| F2-t - B3-t, 99% | -0.0725 | -1.352 | 0.1765 |
 
 ## Portfolio backtests, full period
 
@@ -191,3 +202,5 @@ Limits
 What this means for freezing
 
 The LSTM settings (1 layer, 32 hidden units, 60-day window, learning rates, patience) were fixed before any feature-set comparison and were not changed after seeing these results. Nothing here argues for changing the architecture or the copula settings. The test period will run all four feature sets and both copulas, as in the proposal.
+
+**PIT histograms and tail shares (added later, see [tail_drift](../tail_drift/README.md)).** Over 2013-2018 the F0 and GARCH histograms are humped: the middle bins sit above the uniform line and the outer bins below, which means the forecasts were too wide. Pooled over assets, F0 puts 3.8% of PIT values below the 5% mark and 3.3% above the 95% mark (0.48% and 0.42% at the 1% marks); GARCH is closer at the lower end (4.8%, 0.94%) and similar to F0 at the upper end (3.7%, 0.52%). F1-F3 are flatter (lower 5%: 4.5%, 4.7%, 4.3%). This matches F0's too-cautious backtest (39 breaches against 50 expected at 95%). Individual assets are noisy: each bin holds about 50 observations.
