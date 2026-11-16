@@ -14,6 +14,7 @@ It builds on Xu et al. (2025) and tests whether adding volatility and macro feat
 | [docs/results/distribution_checks/README.md](docs/results/distribution_checks/README.md) | Section 5.3 checks on the 2008–2016 training data for SPY and GLD: raw-return moments, GARCH(1,1) fit, normal vs Student-t vs skewed-t fits to the residuals, and the test of whether skew is needed. Concludes that the skewed-t is the right distribution. |
 | [docs/results/lstm_F0/README.md](docs/results/lstm_F0/README.md) | First LSTM run with feature set F0 (past returns only) for SPY and GLD, compared with GARCH(1,1)-skewed-t on the 2017–2018 validation data: log-likelihood, Diebold-Mariano test, residual diagnostics and PIT histograms. |
 | [docs/results/walkforward_F0/README.md](docs/results/walkforward_F0/README.md) | Walk-forward validation of the F0 LSTM against GARCH(1,1)-skewed-t, scoring each year 2013–2018 out of sample. The LSTM is clearly better for SPY and clearly worse for GLD. |
+| [docs/results/selection/README.md](docs/results/selection/README.md) | Selection period (2015-2018): LSTM feature sets F0-F3 and benchmarks B1-B3 with Gaussian and t copulas on the ten-ETF equal-weight portfolio. Marginal NLL and filter diagnostics, then Kupiec, Christoffersen, Acerbi-Szekely Z2 and FZ0 backtests at 95% and 99%. Evidence for freezing the configuration; the test period is untouched. |
 
 ## Requirements
 
@@ -158,6 +159,7 @@ Each analysis script writes its results to its own folder in `docs/results/`. Th
 | Distribution checks (section 5.3) | `python scripts/distribution_checks.py` | [docs/results/distribution_checks](docs/results/distribution_checks/README.md) |
 | LSTM vs GARCH on validation, F0 | `python scripts/train_lstm.py --features F0` | [docs/results/lstm_F0](docs/results/lstm_F0/README.md) |
 | Walk-forward LSTM vs GARCH, F0 | `python scripts/walk_forward.py --features F0` | [docs/results/walkforward_F0](docs/results/walkforward_F0/README.md) |
+| Portfolio CVaR, selection period | `python scripts/evaluate.py --period selection` | [docs/results/selection](docs/results/selection/README.md) |
 
 ## Running the portfolio study
 
