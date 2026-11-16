@@ -1,6 +1,6 @@
 # Portfolio CVaR: test period
 
-Generated 2026-11-15 by `python scripts/evaluate.py` at commit `a7e2808`.
+Generated 2026-11-15 by `python scripts/evaluate.py` at commit `6928688`.
 
 LSTM feature sets F0-F3 (3 seeds, parameters averaged across seeds) and benchmarks B1
 (historical simulation), B2 (copula on empirical marginals) and B3 (GARCH-copula), each with
@@ -68,6 +68,8 @@ ARCH-LM, and PIT uniformity), per model. Fewer is better.
 | GARCH | 0 | 4 | 4 | 3 |
 
 The p-values for every asset and model are in [marginal_diagnostics.csv](marginal_diagnostics.csv).
+
+![PIT histograms per asset and model](pit_histograms.png)
 
 ## Primary comparison, full period
 
@@ -294,3 +296,5 @@ Limits
 - **99% is low-powered.** About 19 breaches are expected over 1,883 days and only 0.6 in the stress window.
 - **The LSTM forecast is a three-seed average and is refit yearly; GARCH is refit monthly.** The first favours the LSTM, the second GARCH.
 - **One portfolio, one period.** Equal-weight ten ETFs, 2019 to June 2026.
+
+**PIT histograms and tail shares (added later, see [tail_drift](../tail_drift/README.md)).** Over 2019-2026 the histograms are close to flat with slightly raised outer bins, the opposite of the selection period: realized returns land in the extreme tails a little more often than forecast, so the forecasts are slightly too narrow. Pooled over assets the share below the 5% mark is 5.3% (F0), 5.4% (F1), 5.0% (F2), 5.3% (F3) and 5.4% (GARCH); above the 95% mark it is 5.6%, 5.7%, 5.2%, 5.7% and 5.1%. At the 1% marks they are 0.95-1.18%, close to nominal. F2 is the best calibrated of the LSTM models. The tail frequencies swing with the volatility regime (F0's lower-5% share runs from 3.5% to 7.9% across years), and the tail-drift page finds that this is mostly a volatility-level effect, not a change of tail shape.

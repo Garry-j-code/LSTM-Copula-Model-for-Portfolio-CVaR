@@ -68,6 +68,35 @@ def plot_losses(risks, path, level=0.99) -> None:
     plt.close(fig)
 
 
+def plot_pit_histograms(daily: dict, tickers: list[str], path) -> None:
+    """PIT histogram per asset (rows) and model (columns), with all assets pooled at the bottom.
+
+    A flat histogram means calibrated forecasts. The red line is the uniform density.
+    """
+    models = list(daily)
+    rows = tickers + ["all assets"]
+    fig, axes = plt.subplots(len(rows), len(models), figsize=(2.4 * len(models), 1.6 * len(rows)),
+                             sharex=True, sharey=True)
+    for i, row in enumerate(rows):
+        for j, model in enumerate(models):
+            u = daily[model]["u"]
+            values = u.to_numpy().ravel() if row == "all assets" else u[row].to_numpy()
+            ax = axes[i, j]
+            ax.hist(values, bins=20, range=(0, 1), density=True, color="#4c78a8")
+            ax.axhline(1, color="red", lw=0.8)
+            ax.set_ylim(0, 2.2)
+            ax.tick_params(labelsize=6)
+            if i == 0:
+                ax.set_title(model, fontsize=9)
+            if j == 0:
+                ax.set_ylabel(row, fontsize=8)
+    fig.suptitle("PIT histograms (flat = calibrated); lower tail on the left, upper tail on the right",
+                 fontsize=9)
+    fig.tight_layout()
+    fig.savefig(path, dpi=80)
+    plt.close(fig)
+
+
 def plot_cumulative_fz0(risks, path) -> None:
     """Cumulative FZ0 of each model minus B3-t (below zero: better than GARCH-copula)."""
     fig, axes = plt.subplots(1, 2, figsize=(12, 3.8))
@@ -128,6 +157,7 @@ def main() -> None:
     outdir = results_dir(args.period + ("" if args.portfolio == "main" else "_swap"))
     plot_losses(risks, outdir / "losses.png")
     plot_cumulative_fz0(risks, outdir / "fz0_cumulative.png")
+    plot_pit_histograms(daily, tickers, outdir / "pit_histograms.png")
     settings = pd.DataFrame({"value": {
         "portfolio": ", ".join(tickers) + " (equal weight, rebalanced daily)",
         "scored days": f"{len(dates)} ({dates[0].date()} to {dates[-1].date()})",
@@ -169,6 +199,8 @@ ARCH-LM, and PIT uniformity), per model. Fewer is better.
 {md_table(diagnostics_summary(marginal['diagnostics']))}
 
 The p-values for every asset and model are in [marginal_diagnostics.csv](marginal_diagnostics.csv).
+
+![PIT histograms per asset and model](pit_histograms.png)
 
 {chr(10).join(pieces)}
 

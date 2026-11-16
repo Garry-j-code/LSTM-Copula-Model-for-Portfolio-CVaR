@@ -1,6 +1,6 @@
 # Portfolio CVaR: test period (DBC replaces USO)
 
-Generated 2026-11-15 by `python scripts/evaluate.py` at commit `a7e2808`.
+Generated 2026-11-15 by `python scripts/evaluate.py` at commit `6928688`.
 
 LSTM feature sets F0-F3 (3 seeds, parameters averaged across seeds) and benchmarks B1
 (historical simulation), B2 (copula on empirical marginals) and B3 (GARCH-copula), each with
@@ -68,6 +68,8 @@ ARCH-LM, and PIT uniformity), per model. Fewer is better.
 | GARCH | 0 | 4 | 4 | 4 |
 
 The p-values for every asset and model are in [marginal_diagnostics.csv](marginal_diagnostics.csv).
+
+![PIT histograms per asset and model](pit_histograms.png)
 
 ## Primary comparison, full period
 

@@ -11,13 +11,14 @@ It builds on Xu et al. (2025) and tests whether adding volatility and macro feat
 
 | Document | What it is |
 |---|---|
-| [docs/results/distribution_checks/README.md](docs/results/distribution_checks/README.md) | Section 5.3 checks on the 2008–2016 training data for SPY and GLD: raw-return moments, GARCH(1,1) fit, normal vs Student-t vs skewed-t fits to the residuals, and the test of whether skew is needed. Concludes that the skewed-t is the right distribution. |
+| [docs/results/distribution_checks/README.md](docs/results/distribution_checks/README.md) | Section 5.3 checks on the 2008–2016 training data for all ten ETFs: raw-return moments, GARCH(1,1) fit, normal vs Student-t vs skewed-t fits to the residuals, and the test of whether skew is needed. Concludes that the skewed-t is the right distribution for every asset; the weak spots are a gain tail lighter than the model for most assets and one extreme Lehman-week day each for LQD and HYG. |
 | [docs/results/lstm_F0/README.md](docs/results/lstm_F0/README.md) | First LSTM run with feature set F0 (past returns only) for SPY and GLD, compared with GARCH(1,1)-skewed-t on the 2017–2018 validation data: log-likelihood, Diebold-Mariano test, residual diagnostics and PIT histograms. |
 | [docs/results/walkforward_F0/README.md](docs/results/walkforward_F0/README.md) | Walk-forward validation of the F0 LSTM against GARCH(1,1)-skewed-t, scoring each year 2013–2018 out of sample. The LSTM is clearly better for SPY and clearly worse for GLD. |
 | [docs/results/selection/README.md](docs/results/selection/README.md) | Selection period (2015-2018): LSTM feature sets F0-F3 and benchmarks B1-B3 with Gaussian and t copulas on the ten-ETF equal-weight portfolio. Marginal NLL and filter diagnostics, then Kupiec, Christoffersen, Acerbi-Szekely Z2 and FZ0 backtests at 95% and 99%. Evidence for freezing the configuration; the test period is untouched. |
 | [docs/results/test/README.md](docs/results/test/README.md) | Test period (2019 to June 2026), run once on the frozen configuration: marginal forecasts, filter diagnostics, and the 13 portfolio models backtested at 95% and 99%, with the Feb-Apr 2020 stress window reported separately. Includes the pre-registered primary comparison, F2-t against GARCH-copula. |
 | [docs/results/test_swap/README.md](docs/results/test_swap/README.md) | Same test period with DBC replacing USO (sensitivity run for USO's 2020 roll-methodology change and reverse split). |
 | [docs/results/paper_setup/README.md](docs/results/paper_setup/README.md) | Supplementary rerun of the reference paper's design: 2013-2023, one 80/20 split, models fit once, one static t copula. |
+| [docs/results/tail_drift/README.md](docs/results/tail_drift/README.md) | Is the tail shape drifting? The shape in use each year, a year-by-year likelihood-ratio test of the residuals against it, and PIT tail shares, for F0-F3 and GARCH over 2013-2026. Finds no persistent drift; the volatility level moves with the market, not the shape. |
 
 ## Requirements
 
@@ -166,6 +167,7 @@ Each analysis script writes its results to its own folder in `docs/results/`. Th
 | Portfolio CVaR, test period | `python scripts/evaluate.py --period test` (after `oos_forecasts.py` and `portfolio_risk.py` with `--frozen`) | [docs/results/test](docs/results/test/README.md) |
 | Test period, DBC for USO | `python scripts/evaluate.py --period test --portfolio swap` | [docs/results/test_swap](docs/results/test_swap/README.md) |
 | Reference paper's setup | `python scripts/paper_setup.py` | [docs/results/paper_setup](docs/results/paper_setup/README.md) |
+| Tail-shape drift | `python scripts/tail_drift.py` | [docs/results/tail_drift](docs/results/tail_drift/README.md) |
 
 ## Running the portfolio study
 
@@ -196,6 +198,7 @@ The tests use synthetic data, so they need no network access or API key. They ch
 - **Cleaning:** forward-fill limits, and problems are reported without changing the data.
 - **Forecast runs:** the walk-forward LSTM forecasts do not depend on data after the day forecast (checked to fail on a scaler fit on all rows), forecast caching, and the model grid.
 - **Scoring:** NLL and diagnostics on a known model, and backtests that accept right forecasts and reject understated risk.
+- **Tail drift:** the likelihood-ratio test keeps its size, ignores a wrong volatility level and detects heavier tails and a changed skew; tail shares against known samples.
 - **Config:** the ten ETFs, each one's implied-volatility series, and routing of `^` symbols to Yahoo.
 - **Skewed-t:** the CDF and inverse CDF match `arch` and invert each other.
 - **Copula:** parameter recovery, calibrated VaR on synthetic data with known marginals, and a no-look-ahead test on the rolling window (checked to fail on a leaky version).
@@ -227,6 +230,7 @@ src/cvar/
     runs.py         Out-of-sample forecasts and portfolio risk runs, cached; the 13-model grid
     scoring.py      Marginal and portfolio scoring tables (NLL, DM, Kupiec, Christoffersen, Z2, FZ0)
     paper_setup.py  The reference paper's 2013-2023 80/20 design: one LSTM and GARCH fit per asset
+    tails.py        Tail-shape drift diagnostics: likelihood-ratio test of the shape in use, tail shares
   risk.py           VaR and CVaR of simulated loss draws
   report.py         Writes results pages to docs/results/
 scripts/
@@ -238,6 +242,7 @@ scripts/
   portfolio_risk.py        Run the 13 portfolio VaR/CVaR models
   evaluate.py              Backtests and results page for a period
   paper_setup.py           Sanity check: the reference paper's single-split design
+  tail_drift.py            Is the tail shape drifting? Reads the cached forecasts
 tests/              pytest suite (synthetic data)
 docs/results/       Results of each analysis (tables, figures, findings)
 ```
