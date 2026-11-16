@@ -31,10 +31,11 @@ def lr_tests(model: str, fc, z: pd.DataFrame, tickers: list[str]) -> pd.DataFram
     for asset in tickers:
         shape = tails.shape_by_year(pd.DataFrame({"nu": fc.nu[asset], "lam": fc.lam[asset]}))
         for year, zy in z[asset].groupby(z.index.year):
-            stat, p = tails.shape_lr_test(zy.to_numpy(), *shape.loc[year])
+            fit = tails.shape_lr_fit(zy.to_numpy(), *shape.loc[year])
             rows.append({"model": model, "asset": asset, "year": year, "n": len(zy),
                          "nu": shape.loc[year, "nu"], "lam": shape.loc[year, "lam"],
-                         "LR": stat, "p": p})
+                         "nu_hat": fit["nu_hat"], "lam_hat": fit["lam_hat"],
+                         "LR": fit["stat"], "p": fit["pvalue"]})
     return pd.DataFrame(rows)
 
 
@@ -110,10 +111,13 @@ def main() -> None:
     summary = {}
     for (model, period), g in lr.groupby(["model", "period"]):
         k = int((g["p"] < 0.05).sum())
+        rej = g[g["p"] < 0.05]
         summary[(model, period)] = {"asset-years": len(g), "rejected at 5%": k,
                                     "expected if no drift": 0.05 * len(g),
                                     "share": k / len(g),
-                                    "binomial p": stats.binomtest(k, len(g), 0.05).pvalue}
+                                    "binomial p": stats.binomtest(k, len(g), 0.05).pvalue,
+                                    "rejections with heavier tails": int((rej["nu_hat"] < rej["nu"]).sum()),
+                                    "median nu_hat / nu in use": float((g["nu_hat"] / g["nu"]).median())}
     summary = pd.DataFrame(summary).T.rename_axis(["model", "period"])
     summary.index = pd.Index([f"{m}, {p}" for m, p in summary.index], name="model, period")
     order = [f"{m}, {p}" for m in runs.FORECAST_MODELS for p in ("selection", "test")]
@@ -180,8 +184,12 @@ year, about 5% of asset-years would reject.
 
 {md_table(summary, '.3g')}
 
-The test uses about 250 days per asset-year (124 for 2026), so it has modest power against small
-shifts. Per asset, the number of years rejected (selection and test together):
+"Heavier tails" counts the rejections where the year's own fit has a smaller nu than the one in use.
+**A rejection does not by itself mean the tail shape drifted.** Residuals whose volatility is
+mistimed within a year (clustering the model left behind) look heavier-tailed than the shape in
+use even if the true shape never changes, and the filter diagnostics show the LSTMs leave more of
+that than GARCH. The test also has modest power against small shifts, with about 250 days per
+asset-year (124 for 2026). Per asset, the number of years rejected (selection and test together):
 
 {md_table(per_asset)}
 

@@ -25,12 +25,12 @@ def _neg_loglik(z: np.ndarray, log_scale: float, nu: float, lam: float) -> float
     return -SkewStudent().loglikelihood([nu, lam], z, np.full_like(z, np.exp(2 * log_scale)))
 
 
-def shape_lr_test(z: np.ndarray, nu: float, lam: float) -> tuple[float, float]:
+def shape_lr_fit(z: np.ndarray, nu: float, lam: float) -> dict[str, float]:
     """Likelihood-ratio test that z follows the skewed-t shape (nu, lambda), up to scale.
 
-    The null fits only a scale to z; the alternative also fits nu and lambda. Freeing the
-    scale means a wrong volatility level is not mistaken for a wrong tail shape. The
-    statistic is chi-squared with 2 degrees of freedom.
+    The null fits only a scale to z; the alternative also fits nu and lambda (returned as
+    nu_hat and lam_hat). Freeing the scale means a wrong volatility level is not mistaken
+    for a wrong tail shape. The statistic is chi-squared with 2 degrees of freedom.
     """
     z = np.asarray(z, dtype=float)
     null = optimize.minimize_scalar(lambda s: _neg_loglik(z, s, nu, lam), bounds=(-3, 3),
@@ -39,7 +39,14 @@ def shape_lr_test(z: np.ndarray, nu: float, lam: float) -> tuple[float, float]:
                              x0=[null.x, nu, lam], method="L-BFGS-B",
                              bounds=[(-3, 3), NU_BOUNDS, LAM_BOUNDS])
     stat = max(0.0, 2 * (null.fun - full.fun))
-    return float(stat), float(stats.chi2.sf(stat, 2))
+    return {"stat": float(stat), "pvalue": float(stats.chi2.sf(stat, 2)),
+            "nu_hat": float(full.x[1]), "lam_hat": float(full.x[2])}
+
+
+def shape_lr_test(z: np.ndarray, nu: float, lam: float) -> tuple[float, float]:
+    """The statistic and p-value of shape_lr_fit."""
+    fit = shape_lr_fit(z, nu, lam)
+    return fit["stat"], fit["pvalue"]
 
 
 def tail_rates(u: np.ndarray, probs: tuple[float, ...] = (0.01, 0.05)) -> dict[str, float]:
