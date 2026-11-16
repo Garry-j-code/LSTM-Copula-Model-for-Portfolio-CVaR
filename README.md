@@ -14,6 +14,10 @@ It builds on Xu et al. (2025) and tests whether adding volatility and macro feat
 | [docs/results/distribution_checks/README.md](docs/results/distribution_checks/README.md) | Section 5.3 checks on the 2008–2016 training data for SPY and GLD: raw-return moments, GARCH(1,1) fit, normal vs Student-t vs skewed-t fits to the residuals, and the test of whether skew is needed. Concludes that the skewed-t is the right distribution. |
 | [docs/results/lstm_F0/README.md](docs/results/lstm_F0/README.md) | First LSTM run with feature set F0 (past returns only) for SPY and GLD, compared with GARCH(1,1)-skewed-t on the 2017–2018 validation data: log-likelihood, Diebold-Mariano test, residual diagnostics and PIT histograms. |
 | [docs/results/walkforward_F0/README.md](docs/results/walkforward_F0/README.md) | Walk-forward validation of the F0 LSTM against GARCH(1,1)-skewed-t, scoring each year 2013–2018 out of sample. The LSTM is clearly better for SPY and clearly worse for GLD. |
+| [docs/results/selection/README.md](docs/results/selection/README.md) | Selection period (2015-2018): LSTM feature sets F0-F3 and benchmarks B1-B3 with Gaussian and t copulas on the ten-ETF equal-weight portfolio. Marginal NLL and filter diagnostics, then Kupiec, Christoffersen, Acerbi-Szekely Z2 and FZ0 backtests at 95% and 99%. Evidence for freezing the configuration; the test period is untouched. |
+| [docs/results/test/README.md](docs/results/test/README.md) | Test period (2019 to June 2026), run once on the frozen configuration: marginal forecasts, filter diagnostics, and the 13 portfolio models backtested at 95% and 99%, with the Feb-Apr 2020 stress window reported separately. Includes the pre-registered primary comparison, F2-t against GARCH-copula. |
+| [docs/results/test_swap/README.md](docs/results/test_swap/README.md) | Same test period with DBC replacing USO (sensitivity run for USO's 2020 roll-methodology change and reverse split). |
+| [docs/results/paper_setup/README.md](docs/results/paper_setup/README.md) | Supplementary rerun of the reference paper's design: 2013-2023, one 80/20 split, models fit once, one static t copula. |
 
 ## Requirements
 
@@ -61,12 +65,12 @@ FRED_API_KEY=your-fred-api-key
 python scripts/run_pipeline.py
 ```
 
-This does the following for each asset in `config.TICKERS`:
+This does the following for each asset in `config.TICKERS`, plus the sensitivity swaps in `config.SWAPS` (DBC for USO):
 
-1. **Fetch.** It downloads daily adjusted prices from Yahoo Finance and the implied-volatility and macro series from FRED, then caches them in `data/raw/`.
+1. **Fetch.** It downloads daily adjusted prices from Yahoo Finance, the implied-volatility indices from FRED (MOVE from Yahoo, where it is `^MOVE`) and the macro series from FRED, then caches them in `data/raw/`.
 2. **Align.** It puts everything on the NYSE trading calendar. A FRED series with no value on a trading day (e.g. a bond-market holiday) takes the previous value, at most 5 days back.
 3. **Compute returns.** It computes log returns in percent from adjusted close prices. No outliers are removed.
-4. **Report problems.** It prints a data-quality report: missing or duplicate dates, invalid prices, and the largest moves.
+4. **Report problems.** It prints a data-quality report: missing or duplicate dates, invalid prices, and the largest moves, plus any known issue for the ticker (USO: its 2020 roll-methodology change and 1-for-8 reverse split).
 5. **Save.** It writes one cleaned table per asset to `data/processed/<TICKER>.parquet`.
 
 Later runs use the cached raw data. To download everything again:
@@ -87,8 +91,9 @@ python scripts/run_pipeline.py SPY
 
 | Source | Series | Used for |
 |---|---|---|
-| Yahoo Finance | Adjusted OHLCV for each ETF | Returns, realized and range volatility |
-| FRED | `VIXCLS` (SPY), `GVZCLS` (GLD) | Implied volatility |
+| Yahoo Finance | Adjusted OHLCV for SPY, QQQ, IWM, EFA, EEM, TLT, LQD, HYG, GLD, USO (and DBC for the USO sensitivity run) | Returns, realized and range volatility |
+| FRED | `VIXCLS` (SPY, EFA, EEM, HYG), `VXNCLS` (QQQ), `RVXCLS` (IWM), `GVZCLS` (GLD), `OVXCLS` (USO, DBC) | Implied volatility |
+| Yahoo Finance | `^MOVE` (TLT, LQD) | Implied volatility (not on FRED) |
 | FRED | `T10Y2Y`, `BAA10Y` | Yield-curve slope, credit spread |
 
 The sample runs from January 2008 to June 2026 and is split by forecast date:
@@ -157,6 +162,24 @@ Each analysis script writes its results to its own folder in `docs/results/`. Th
 | Distribution checks (section 5.3) | `python scripts/distribution_checks.py` | [docs/results/distribution_checks](docs/results/distribution_checks/README.md) |
 | LSTM vs GARCH on validation, F0 | `python scripts/train_lstm.py --features F0` | [docs/results/lstm_F0](docs/results/lstm_F0/README.md) |
 | Walk-forward LSTM vs GARCH, F0 | `python scripts/walk_forward.py --features F0` | [docs/results/walkforward_F0](docs/results/walkforward_F0/README.md) |
+| Portfolio CVaR, selection period | `python scripts/evaluate.py --period selection` | [docs/results/selection](docs/results/selection/README.md) |
+| Portfolio CVaR, test period | `python scripts/evaluate.py --period test` (after `oos_forecasts.py` and `portfolio_risk.py` with `--frozen`) | [docs/results/test](docs/results/test/README.md) |
+| Test period, DBC for USO | `python scripts/evaluate.py --period test --portfolio swap` | [docs/results/test_swap](docs/results/test_swap/README.md) |
+| Reference paper's setup | `python scripts/paper_setup.py` | [docs/results/paper_setup](docs/results/paper_setup/README.md) |
+
+## Running the portfolio study
+
+Three steps, each caching to `data/cache/` (not committed). Each can be re-run; finished work is skipped.
+
+```
+python scripts/oos_forecasts.py --period selection    # LSTM F0-F3 and GARCH forecasts, per asset
+python scripts/portfolio_risk.py --period selection   # the 13 portfolio models
+python scripts/evaluate.py --period selection         # backtests and results page
+```
+
+`selection` is the walk-forward period 2013-2018, where the configuration is chosen. The `test` period (2019 to June 2026) is run **once**, after the configuration is frozen, and each script then needs `--frozen`. Its copula windows start from the selection-period forecasts, so the first test days use out-of-sample forecasts. Add `--portfolio swap` to `portfolio_risk.py` and `evaluate.py` for the sensitivity run with DBC in place of USO (the forecast script already covers DBC).
+
+The 13 models are B1 historical simulation, B2 (copula on empirical marginals) and B3 (GARCH-copula) with a Gaussian and a t copula each, and LSTM feature sets F0-F3 with both copulas. The portfolio is equal-weight and rebalanced daily, so its return averages simple returns (log returns are converted first); the proposal writes this as w'r on returns. The LSTM marginal is the mean of the three seeds' forecast parameters.
 
 ## Testing
 
@@ -171,6 +194,13 @@ The tests use synthetic data, so they need no network access or API key. They ch
 - **Train-only scaling:** the scaler ignores data after the training period.
 - **Features:** formulas, and how presets and feature names combine.
 - **Cleaning:** forward-fill limits, and problems are reported without changing the data.
+- **Forecast runs:** the walk-forward LSTM forecasts do not depend on data after the day forecast (checked to fail on a scaler fit on all rows), forecast caching, and the model grid.
+- **Scoring:** NLL and diagnostics on a known model, and backtests that accept right forecasts and reject understated risk.
+- **Config:** the ten ETFs, each one's implied-volatility series, and routing of `^` symbols to Yahoo.
+- **Skewed-t:** the CDF and inverse CDF match `arch` and invert each other.
+- **Copula:** parameter recovery, calibrated VaR on synthetic data with known marginals, and a no-look-ahead test on the rolling window (checked to fail on a leaky version).
+- **Benchmarks:** historical simulation against a direct loop, and no-look-ahead for B1 and B3 (the monthly GARCH refit included).
+- **Backtests:** Kupiec, Christoffersen, Acerbi-Szekely Z2 and FZ0 against hand-computed values and synthetic data with a known answer.
 
 ## Project layout
 
@@ -184,19 +214,30 @@ src/cvar/
     features.py     Named features and feature-spec resolution
     dataset.py      60-day windows, train-only scaling, train/val/test split
   models/
-    skewt.py        Hansen skewed-t log-density and loss (PyTorch)
+    skewt.py        Hansen skewed-t log-density and loss (PyTorch); CDF and inverse CDF (numpy)
     lstm.py         LSTM forecasting mu and sigma; nu and lambda learned constants
     train.py        Likelihood training of several seeds, early stopping on their mean loss
-    garch.py        GARCH(1,1)-skewed-t benchmark forecasts
+    garch.py        GARCH(1,1)-skewed-t forecasts, fit once or refit monthly
+    copula.py       Gaussian and Student-t copulas on PITs; rolling Monte Carlo portfolio VaR and CVaR
+    benchmarks.py   B1 historical simulation, B2 copula on empirical marginals, B3 GARCH-copula
   evaluation/
     metrics.py      NLL, Diebold-Mariano test, PIT and residual diagnostics
+    backtests.py    Portfolio VaR/CVaR backtests: Kupiec, Christoffersen, Acerbi-Szekely Z2, FZ0
     walkforward.py  Walk-forward folds: train, early-stop year, scored year
+    runs.py         Out-of-sample forecasts and portfolio risk runs, cached; the 13-model grid
+    scoring.py      Marginal and portfolio scoring tables (NLL, DM, Kupiec, Christoffersen, Z2, FZ0)
+    paper_setup.py  The reference paper's 2013-2023 80/20 design: one LSTM and GARCH fit per asset
+  risk.py           VaR and CVaR of simulated loss draws
   report.py         Writes results pages to docs/results/
 scripts/
   run_pipeline.py          Fetch, clean and save the asset tables
   distribution_checks.py   Section 5.3: GARCH residuals and skewed-t fit
   train_lstm.py            Quick check: one fit on 2008-2016, compared with GARCH on 2017-2018
   walk_forward.py          Walk-forward validation of the LSTM against GARCH, 2013-2018
+  oos_forecasts.py         Cache LSTM F0-F3 and monthly GARCH out-of-sample forecasts
+  portfolio_risk.py        Run the 13 portfolio VaR/CVaR models
+  evaluate.py              Backtests and results page for a period
+  paper_setup.py           Sanity check: the reference paper's single-split design
 tests/              pytest suite (synthetic data)
 docs/results/       Results of each analysis (tables, figures, findings)
 ```

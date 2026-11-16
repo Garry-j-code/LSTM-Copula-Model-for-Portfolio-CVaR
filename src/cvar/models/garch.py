@@ -4,6 +4,8 @@ import numpy as np
 import pandas as pd
 from arch import arch_model
 
+from cvar.models.copula import forecast_frame
+
 
 def garch_forecasts(table: pd.DataFrame, dates: pd.DatetimeIndex) -> dict:
     """Fit on all returns before dates[0], then forecast one day ahead over `dates`.
@@ -17,3 +19,16 @@ def garch_forecasts(table: pd.DataFrame, dates: pd.DatetimeIndex) -> dict:
     sigma = am.fix(params).conditional_volatility.reindex(dates).to_numpy()
     return {"mu": np.full(len(dates), params["mu"]), "sigma": sigma,
             "nu": float(params["eta"]), "lam": float(params["lambda"])}
+
+
+def garch_monthly(table: pd.DataFrame, dates: pd.DatetimeIndex) -> pd.DataFrame:
+    """GARCH forecast frame (mu, sigma, nu, lam) over `dates`, refit every month.
+
+    Each month's parameters are fit on all returns before that month's first date
+    in `dates` and held fixed for the month, as in the proposal's monthly refit.
+    """
+    frames = []
+    for _, month in pd.Series(dates, index=dates).groupby(dates.to_period("M")):
+        month = pd.DatetimeIndex(month.index)
+        frames.append(forecast_frame(month, garch_forecasts(table, month)))
+    return pd.concat(frames)
