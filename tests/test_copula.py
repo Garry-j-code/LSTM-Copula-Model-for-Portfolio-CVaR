@@ -180,3 +180,30 @@ def test_no_look_ahead(marginals, where):
     assert (after.iloc[:t0]["loss"] == base.iloc[:t0]["loss"]).all()
     # The shock does reach later days (so the check above is not vacuous).
     assert not np.allclose(after.iloc[t0 + 1:t0 + 25]["var95"], base.iloc[t0 + 1:t0 + 25]["var95"])
+
+
+# --- static copula (the reference paper's setup) ----------------------------
+
+def test_static_risk_is_calibrated_and_uses_one_copula_fit_on_earlier_days():
+    from cvar.models.copula import static_risk
+    returns, forecasts = synthetic()
+    fit_dates, dates = returns.index[:300], returns.index[300:]
+    risk = static_risk(returns, dates, "t", forecasts, fit_dates, n_sim=2000)
+    assert list(risk.table.columns) == ["loss", "var95", "es95", "var99", "es99"]
+    assert kupiec_pof(hits(risk.table["loss"], risk.table["var95"]), 0.95).pvalue > 0.001
+
+    # Shocking returns from the middle of the test sample changes nothing before it.
+    t0 = 100
+    shocked = returns.copy()
+    shocked.iloc[300 + t0:] *= 5
+    after = static_risk(shocked, dates, "t", forecasts, fit_dates, n_sim=2000)
+    cols = ["var95", "es95", "var99", "es99"]
+    pd.testing.assert_frame_equal(after.table.iloc[:t0 + 1][cols], risk.table.iloc[:t0 + 1][cols])
+    assert (after.table["loss"].iloc[:t0] == risk.table["loss"].iloc[:t0]).all()
+
+
+def test_static_risk_rejects_overlapping_fit_dates():
+    from cvar.models.copula import static_risk
+    returns, forecasts = synthetic(days=400)
+    with pytest.raises(ValueError, match="before"):
+        static_risk(returns, returns.index[200:], "gaussian", forecasts, returns.index[:250])

@@ -108,6 +108,34 @@ def level_tag(level: float) -> str:
     return str(round(level * 100))
 
 
+def _day_risk(copula, R: np.ndarray, p: int, f: dict[str, np.ndarray] | None, window: int,
+              n_sim: int, levels: tuple[float, ...], seed: int, label: str
+              ) -> tuple[list[float], np.ndarray]:
+    """Realized loss, then VaR and CVaR per level, and the simulated losses, for day p.
+
+    Draws come from the fitted copula. They go through day p's forecast marginals f,
+    or through the empirical marginals of the `window` returns before p if f is None.
+    """
+    u_sim = np.clip(copula.random(n_sim, seed=seed + int(p)), DRAW_CLIP, 1 - DRAW_CLIP)
+    if f is None:
+        sim = empirical_ppf(u_sim, R[p - window:p])
+    else:
+        day = {name: v[p] for name, v in f.items()}
+        if np.isnan(list(day.values())).any():
+            raise ValueError(f"no forecast for {label}")
+        sim = day["mu"] + day["sigma"] * skewt_ppf(u_sim, day["nu"], day["lam"])
+    loss = portfolio_loss(sim)
+    row = [portfolio_loss(R[p][None, :])[0]]
+    for level in levels:
+        var, es = var_es(loss[None, :], level)
+        row += [var[0], es[0]]
+    return row, loss
+
+
+def _columns(levels: tuple[float, ...]) -> list[str]:
+    return ["loss"] + [f"{kind}{level_tag(level)}" for level in levels for kind in ("var", "es")]
+
+
 def rolling_risk(returns: pd.DataFrame, dates: pd.DatetimeIndex, family: str,
                  forecasts: Forecasts | None = None, window: int = config.COPULA_WINDOW,
                  n_sim: int = config.N_SIM, levels: tuple[float, ...] = config.VAR_LEVELS,
@@ -144,21 +172,38 @@ def rolling_risk(returns: pd.DataFrame, dates: pd.DatetimeIndex, family: str,
             if np.isnan(u).any():
                 raise ValueError(f"missing forecasts in the copula window before {dates[k].date()}")
             copula = fit_copula(u, family)
-        u_sim = np.clip(copula.random(n_sim, seed=seed + int(p)), DRAW_CLIP, 1 - DRAW_CLIP)
-        if f is None:
-            sim = empirical_ppf(u_sim, R[p - window:p])
-        else:
-            day = {name: v[p] for name, v in f.items()}
-            if np.isnan(list(day.values())).any():
-                raise ValueError(f"no forecast for {dates[k].date()}")
-            sim = day["mu"] + day["sigma"] * skewt_ppf(u_sim, day["nu"], day["lam"])
-        loss = portfolio_loss(sim)
-        row = [portfolio_loss(R[p][None, :])[0]]
-        for level in levels:
-            var, es = var_es(loss[None, :], level)
-            row += [var[0], es[0]]
-        table[k] = row
+        table[k], loss = _day_risk(copula, R, p, f, window, n_sim, levels, seed,
+                                   str(dates[k].date()))
         if draws is not None:
             draws[k] = loss
-    columns = ["loss"] + [f"{kind}{level_tag(level)}" for level in levels for kind in ("var", "es")]
-    return RiskForecasts(pd.DataFrame(table, index=dates, columns=columns), draws)
+    return RiskForecasts(pd.DataFrame(table, index=dates, columns=_columns(levels)), draws)
+
+
+def static_risk(returns: pd.DataFrame, dates: pd.DatetimeIndex, family: str,
+                forecasts: Forecasts, fit_dates: pd.DatetimeIndex,
+                n_sim: int = config.N_SIM, levels: tuple[float, ...] = config.VAR_LEVELS,
+                seed: int = config.SIM_SEED, keep_draws: bool = False) -> RiskForecasts:
+    """Like rolling_risk, but the copula is fit once, on the PITs of `fit_dates`.
+
+    This is the reference paper's setup: one copula for the whole test sample.
+    `fit_dates` must all be earlier than `dates`, and the marginal forecasts for them
+    are typically in-sample.
+    """
+    if fit_dates.max() >= dates.min():
+        raise ValueError("fit_dates must all be before dates")
+    R = returns.to_numpy(float)
+    pos, fit_pos = returns.index.get_indexer(dates), returns.index.get_indexer(fit_dates)
+    if (pos < 0).any() or (fit_pos < 0).any():
+        raise ValueError("every date must be in the returns index")
+    f = forecasts.aligned(returns.index, returns.columns)
+    u = pits(R, f)[fit_pos]
+    if np.isnan(u).any():
+        raise ValueError("missing forecasts on the copula fit dates")
+    copula = fit_copula(u, family)
+    table = np.empty((len(dates), 1 + 2 * len(levels)))
+    draws = np.empty((len(dates), n_sim), np.float32) if keep_draws else None
+    for k, p in enumerate(pos):
+        table[k], loss = _day_risk(copula, R, p, f, 0, n_sim, levels, seed, str(dates[k].date()))
+        if draws is not None:
+            draws[k] = loss
+    return RiskForecasts(pd.DataFrame(table, index=dates, columns=_columns(levels)), draws)

@@ -87,3 +87,11 @@ CACHE_DIR = ROOT / "data" / "cache"
 # comparison on the test period is secondary.
 PRIMARY_MODEL = "F2-t"
 PRIMARY_REFERENCE = "B3-t"
+
+# The reference paper's setup, rerun as a sanity check (proposal section 4): 2013 to
+# 2023, split 80/20 chronologically. The first 90% of the 80% trains the LSTM and the
+# rest of it early-stops. The paper does not say how it validated; this is our choice.
+PAPER_START = "2013-01-01"
+PAPER_END = "2023-12-31"
+PAPER_TRAIN_FRACTION = 0.8
+PAPER_STOP_FRACTION = 0.1
