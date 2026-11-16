@@ -33,8 +33,15 @@ def dm_pivot(dm: pd.DataFrame) -> pd.DataFrame:
     """One row per asset, one column per comparison, cells 'NLL diff (t-stat)'."""
     cells = dm.apply(lambda r: f"{r['NLL diff']:+.3f} ({r['DM t-stat']:+.1f})", axis=1)
     out = cells.unstack("comparison")
-    order = [c for c, _ in dict.fromkeys(dm.index)]
-    return out[order].reindex(list(dict.fromkeys(dm.index.get_level_values("asset"))))
+    return out[list(dict.fromkeys(dm.index.get_level_values("comparison")))].reindex(
+        list(dict.fromkeys(dm.index.get_level_values("asset"))))
+
+
+def flat(df: pd.DataFrame) -> pd.DataFrame:
+    """Join a two-level index into one label per row, e.g. 'B1, 95%', for the Markdown table."""
+    out = df.copy()
+    out.index = pd.Index([", ".join(map(str, i)) for i in df.index], name=" ".join(df.index.names))
+    return out
 
 
 def diagnostics_summary(diag: pd.DataFrame) -> pd.DataFrame:
@@ -103,12 +110,12 @@ def main() -> None:
         bt = scoring.backtest_table(risks, window=window)
         cmp = scoring.fz0_comparisons(risks, scoring.model_pairs(), window=window)
         pieces.append(f"## Portfolio backtests, {label}\n\n"
-                      f"{md_table(bt, '.4g')}\n\n"
+                      f"{md_table(flat(bt), '.4g')}\n\n"
                       f"Kupiec and Christoffersen p-values are for the right number of breaches "
                       f"and for breaches not clustering; a small p-value rejects the model. "
                       f"Z2 > 0 means CVaR is too small on breach days (small Z2 p rejects). "
                       f"FZ0 is the joint VaR-CVaR score, lower is better.\n\n"
-                      f"### FZ0 comparisons, {label}\n\n{md_table(cmp, '.4g')}\n\n"
+                      f"### FZ0 comparisons, {label}\n\n{md_table(flat(cmp), '.4g')}\n\n"
                       f"`a - b` < 0 means a has the lower FZ0 (is better). The t-statistic is "
                       f"Diebold-Mariano with Newey-West errors.")
 
@@ -157,9 +164,7 @@ ARCH-LM, and PIT uniformity), per model. Fewer is better.
 
 The p-values for every asset and model are in [marginal_diagnostics.csv](marginal_diagnostics.csv).
 
-{pieces[0]}
-
-{''.join(chr(10) * 2 + p for p in pieces[1:])}
+{chr(10).join(pieces)}
 
 ## Figures
 
