@@ -109,7 +109,13 @@ def main() -> None:
     for label, window in sections.items():
         bt = scoring.backtest_table(risks, window=window)
         cmp = scoring.fz0_comparisons(risks, scoring.model_pairs(), window=window)
-        pieces.append(f"## Portfolio backtests, {label}\n\n"
+        primary = cmp.loc[[(f"{config.PRIMARY_MODEL} - {config.PRIMARY_REFERENCE}", f"{level_tag(l)}%")
+                           for l in config.VAR_LEVELS]]
+        pieces.append(f"## Primary comparison, {label}\n\n"
+                      f"The headline test, fixed before the test period: {config.PRIMARY_MODEL} "
+                      f"against {config.PRIMARY_REFERENCE} on FZ0 (negative = {config.PRIMARY_MODEL} "
+                      f"is better).\n\n{md_table(flat(primary), '.4g')}\n\n"
+                      f"## Portfolio backtests, {label}\n\n"
                       f"{md_table(flat(bt), '.4g')}\n\n"
                       f"Kupiec and Christoffersen p-values are for the right number of breaches "
                       f"and for breaches not clustering; a small p-value rejects the model. "

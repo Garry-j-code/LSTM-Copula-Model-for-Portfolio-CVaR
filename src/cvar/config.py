@@ -80,3 +80,10 @@ STRESS_WINDOW = ("2020-02-01", "2020-04-30")
 
 # Cached forecasts and risk results (data/cache is git-ignored).
 CACHE_DIR = ROOT / "data" / "cache"
+
+# Frozen on 2026-11-15 from the selection-period results (docs/results/selection),
+# before any 2019+ forecast was produced. The headline comparison of the study is
+# PRIMARY_MODEL against PRIMARY_REFERENCE on FZ0, at both levels. Every other
+# comparison on the test period is secondary.
+PRIMARY_MODEL = "F2-t"
+PRIMARY_REFERENCE = "B3-t"
