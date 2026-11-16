@@ -7,6 +7,33 @@ This project forecasts one-day Conditional Value-at-Risk (CVaR) for a multi-asse
 
 It builds on Xu et al. (2025) and tests whether adding volatility and macro features to the LSTM improves the risk forecasts. The comparison models are historical simulation, a copula on empirical marginals, and GARCH-copula.
 
+## Status and main results
+
+The study is complete: the ten-ETF portfolio, F0-F3, the benchmarks, the backtests and the single run of the test period are all done. The configuration was frozen before any 2019+ forecast was produced, and the headline comparison was fixed at the same time: **F2-t** (LSTM with implied-volatility features, t copula) against **B3-t** (GARCH-copula) on FZ0.
+
+- **Headline: no difference.** F2-t minus B3-t is -0.018 (Diebold-Mariano t = -0.64) at 95% and +0.013 (t = +0.17) at 99%. Better per-asset forecasts did not give a measurably better portfolio CVaR than GARCH-copula.
+- **Per-asset forecasts improve with volatility features.** Across assets F1 beats F0 by 0.013 NLL per day (t = -5.1) and F1-F3 beat GARCH (t = -3.6 to -4.1). F0 alone only ties GARCH, so the gain comes from the features, not from the LSTM's form. Macro features add nothing.
+- **GARCH marginals beat empirical marginals.** B3 beats B2 on FZ0 (t = -2.0 to -2.3). Gaussian and t copulas are nearly indistinguishable.
+- **February-April 2020:** every model fails coverage; GARCH-copula and F0 are the least bad.
+- **At 99%** every model breaches too often and understates CVaR on breach days. The test has little power there.
+- **Tail shape:** no persistent drift, so nu and lambda stay constant. The volatility level is what moves with the market.
+- **Sensitivity checks:** replacing USO with DBC changes nothing; the reference paper's single-split design gives worse per-asset forecasts for a model that is never refit.
+
+Read the Findings on each results page below for the detail and the limits. These are the pages to cite.
+
+## Departures from the proposal
+
+Each is documented in the code and on the results pages:
+
+1. **Walk-forward validation** over 2013-2018 instead of a single 2017-2018 split.
+2. **Portfolio return** averages simple returns (log returns are converted first) instead of the proposal's w'r on log returns. This is exact for an equal-weight portfolio rebalanced daily.
+3. **Seed-averaged marginal.** The LSTM forecast used downstream is the mean of the three seeds' forecast parameters (the proposal says to run three seeds and report the mean).
+4. **The copula is fit on the PITs as given**, not re-ranked into pseudo-observations.
+5. **GARCH refits monthly**, as in the proposal. The earlier F0 walk-forward page used annual refits, so it is not exactly comparable to the later pages.
+6. **Selection period.** A 500-day copula window cannot start before about January 2015 because the first out-of-sample forecasts are in January 2013, so the configuration was chosen on 2015-2018 and the 99% tests there have low power.
+
+Choices the proposal leaves open: each asset's implied-volatility index follows the earlier version of the proposal (EFA, EEM and HYG use VIX), and the reference-paper rerun splits its training sample 90/10 for early stopping and fits its copula on in-sample PITs.
+
 ## Documentation index
 
 | Document | What it is |
@@ -112,7 +139,7 @@ For each scored year Y:
 - it early-stops on Y−1,
 - it then forecasts Y.
 
-No year is used to pick its own stopping epoch. The test period stays untouched until the configuration is frozen.
+No year is used to pick its own stopping epoch. The same recipe is used for each test year. The test period (2019 to June 2026) was run **once**, after the configuration was frozen in commit `9700718`; any further change to the models would be exploratory and must be labelled as such.
 
 The dates, tickers and FRED series are set in `src/cvar/config.py`.
 
@@ -199,6 +226,7 @@ The tests use synthetic data, so they need no network access or API key. They ch
 - **Forecast runs:** the walk-forward LSTM forecasts do not depend on data after the day forecast (checked to fail on a scaler fit on all rows), forecast caching, and the model grid.
 - **Scoring:** NLL and diagnostics on a known model, and backtests that accept right forecasts and reject understated risk.
 - **Tail drift:** the likelihood-ratio test keeps its size, ignores a wrong volatility level and detects heavier tails and a changed skew; tail shares against known samples.
+- **Paper setup:** the 80/20 split, and no-look-ahead for the single-fit LSTM and GARCH forecasts and the static copula.
 - **Config:** the ten ETFs, each one's implied-volatility series, and routing of `^` symbols to Yahoo.
 - **Skewed-t:** the CDF and inverse CDF match `arch` and invert each other.
 - **Copula:** parameter recovery, calibrated VaR on synthetic data with known marginals, and a no-look-ahead test on the rolling window (checked to fail on a leaky version).
