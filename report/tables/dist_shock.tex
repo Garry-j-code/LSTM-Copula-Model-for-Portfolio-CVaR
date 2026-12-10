@@ -1,0 +1,24 @@
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Log-likelihoods of the normal, Student-$t$ and Hansen skewed-$t$ fitted to the standardized GARCH residuals.}\label{tab:dist-shock}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\textbf{asset} & \textbf{normal LL} & \textbf{$t$: $\nu$} & \textbf{$t$ LL} & \textbf{skew-$t$: $\nu$} & \textbf{skew-$t$: $\lambda$} & \textbf{skew-$t$ LL} & \textbf{LR stat} & \textbf{LR $p$} \\
+\midrule
+SPY & $-$3216.059 & 5.915 & $-$3168.037 & 6.137 & $-$0.107 & $-$3159.418 & 17.237 & 0.000 \\
+QQQ & $-$3217.033 & 6.113 & $-$3175.658 & 6.372 & $-$0.102 & $-$3167.773 & 15.770 & 0.000 \\
+IWM & $-$3216.111 & 12.641 & $-$3205.437 & 14.081 & $-$0.138 & $-$3193.941 & 22.993 & 0.000 \\
+EFA & $-$3215.689 & 6.747 & $-$3171.865 & 6.937 & $-$0.142 & $-$3158.479 & 26.773 & 0.000 \\
+EEM & $-$3215.869 & 9.245 & $-$3193.776 & 9.433 & $-$0.116 & $-$3185.840 & 15.872 & 0.000 \\
+TLT & $-$3215.035 & 17.113 & $-$3205.436 & 17.113 & $-$0.099 & $-$3200.314 & 10.244 & 0.001 \\
+LQD & $-$3215.384 & 5.833 & $-$3108.678 & 5.942 & $-$0.119 & $-$3099.530 & 18.297 & 0.000 \\
+HYG & $-$3223.153 & 4.427 & $-$3075.602 & 4.480 & $-$0.098 & $-$3068.508 & 14.190 & 0.000 \\
+GLD & $-$3215.770 & 5.014 & $-$3123.841 & 5.045 & $-$0.053 & $-$3121.670 & 4.341 & 0.037 \\
+USO & $-$3215.108 & 10.966 & $-$3192.972 & 11.348 & $-$0.079 & $-$3189.621 & 6.701 & 0.010 \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}{\footnotesize The likelihood-ratio test compares the skewed-$t$ with the Student-$t$ ($H_0:\lambda=0$, $\chi^2_1$).}
+\end{table}

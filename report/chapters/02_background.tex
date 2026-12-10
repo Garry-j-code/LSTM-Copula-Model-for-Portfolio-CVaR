@@ -1,0 +1,93 @@
+\section{Background}
+\label{sec:background}
+
+This section fixes notation and summarises the statistical tools used later. Returns are daily \emph{log returns in percent}, $r_t = 100\,\ln(P_t/P_{t-1})$, computed from adjusted closing prices. Losses are the negative of returns.
+
+\subsection{Value-at-Risk and Conditional Value-at-Risk}
+
+Let $L$ be the one-day loss of a portfolio and $\alpha\in(0,1)$ a confidence level (here 95\% and 99\%). Then
+\begin{align}
+\VaR_\alpha &= \inf\{x : \Prob(L \le x) \ge \alpha\}, \\
+\CVaR_\alpha &= \E\big[\,L \mid L \ge \VaR_\alpha\,\big].
+\end{align}
+CVaR is a coherent risk measure and VaR is not \citep{artzner1999}; CVaR also sees the size of tail losses. When the distribution of $L$ is represented by Monte Carlo draws, $\VaR_\alpha$ is the empirical $\alpha$-quantile and $\CVaR_\alpha$ is the mean of the draws at or beyond it. This is how the code computes both.
+
+\subsection{The skewed Student-$t$ distribution}
+
+Daily returns have fat tails and, for equity-like assets, a heavier loss tail. We model the standardized shock $z$ (mean $0$, variance $1$) with Hansen's skewed Student-$t$ \citep{hansen1994}, with degrees of freedom $\nu>2$ and skewness $\lambda\in(-1,1)$. Its density is
+\begin{equation}
+f(z\mid\nu,\lambda) = b\,c\left[1+\frac{1}{\nu-2}\left(\frac{bz+a}{1+\operatorname{sgn}(z+a/b)\,\lambda}\right)^{2}\right]^{-\frac{\nu+1}{2}},
+\label{eq:skewt}
+\end{equation}
+with
+\begin{equation}
+c=\frac{\Gamma\!\left(\frac{\nu+1}{2}\right)}{\sqrt{\pi(\nu-2)}\;\Gamma\!\left(\frac{\nu}{2}\right)},\qquad
+a=4\lambda c\,\frac{\nu-2}{\nu-1},\qquad
+b=\sqrt{1+3\lambda^{2}-a^{2}}.
+\end{equation}
+Setting $\lambda=0$ gives the standardized Student-$t$, and $\nu\to\infty$ with $\lambda=0$ gives the normal. A negative $\lambda$ puts more mass on the loss side. A return is modelled as $r_t=\mu_t+\sigma_t z_t$, so its density is $f\big((r_t-\mu_t)/\sigma_t\big)/\sigma_t$. The \emph{negative log-likelihood} (NLL) of one return, which is the training loss and the evaluation score for marginal forecasts, is
+\begin{equation}
+\ell_t=\ln\sigma_t-\ln f\!\left(\frac{r_t-\mu_t}{\sigma_t}\,\Big|\,\nu,\lambda\right).
+\end{equation}
+Our implementation matches the \code{arch} package's skewed-$t$ \citep{arch}; the tests check the density, CDF and inverse CDF against it.
+
+\subsection{GARCH(1,1)}
+
+The GARCH(1,1) model \citep{bollerslev1986} describes volatility clustering:
+\begin{equation}
+r_t=\mu+\varepsilon_t,\quad \varepsilon_t=\sigma_t z_t,\quad
+\sigma_t^{2}=\omega+\alpha\,\varepsilon_{t-1}^{2}+\beta\,\sigma_{t-1}^{2},
+\end{equation}
+with $z_t$ i.i.d.\ standardized skewed-$t$ in our benchmark. It is stationary if $\alpha+\beta<1$. It uses five numbers per asset (plus $\nu,\lambda$) and is the strong classical benchmark for one-day volatility.
+
+\subsection{Copulas}
+
+Sklar's theorem \citep{sklar1959} says that a joint distribution with marginals $F_1,\dots,F_d$ can be written $H(x_1,\dots,x_d)=C\big(F_1(x_1),\dots,F_d(x_d)\big)$ for a copula $C$, a joint distribution on $[0,1]^d$ with uniform margins. The \emph{probability integral transform} (PIT) $u_{i,t}=F_{i,t}(r_{i,t})$ of a correct forecast is uniform. We use two families:
+\begin{itemize}
+\item the \textbf{Gaussian copula}, with correlation matrix $R$ and no tail dependence;
+\item the \textbf{Student-$t$ copula}, with correlation matrix $R$ and degrees of freedom $\nu_c$, which has symmetric tail dependence: extreme losses in one asset make extreme losses in the others more likely \citep{demarta2005}.
+\end{itemize}
+Fitting the marginals first and then the copula on their PITs is the \emph{inference functions for margins} (IFM) approach \citep{joe1996}.
+
+\subsection{LSTM networks}
+
+A long short-term memory network \citep{hochreiter1997} processes a sequence $x_1,\dots,x_T$ with gated updates of a cell state $c_t$ and hidden state $h_t$:
+\begin{align}
+i_t&=\sigma(W_i x_t+U_i h_{t-1}+b_i), & f_t&=\sigma(W_f x_t+U_f h_{t-1}+b_f),\\
+o_t&=\sigma(W_o x_t+U_o h_{t-1}+b_o), & g_t&=\tanh(W_g x_t+U_g h_{t-1}+b_g),\\
+c_t&=f_t\odot c_{t-1}+i_t\odot g_t, & h_t&=o_t\odot\tanh(c_t).
+\end{align}
+The gates let the network keep information over many steps, which suits slowly changing volatility. We use the last hidden state $h_T$ to predict the parameters of tomorrow's distribution (\Cref{sec:lstm}).
+
+\subsection{Volatility proxies used as features}
+
+\begin{itemize}
+\item \textbf{Realized volatility} over the last $N$ days: $\mathrm{rv}_N=\sqrt{\frac1N\sum_{k=0}^{N-1}r_{t-k}^{2}}$ (zero-mean).
+\item \textbf{Parkinson range volatility} \citep{parkinson1980}: $100\,\ln(H_t/L_t)/\sqrt{4\ln 2}$ from the daily high and low, a more efficient one-day estimate than $|r_t|$.
+\item \textbf{Implied volatility}: the market's forward-looking volatility, from index levels such as VIX (S\&P 500), VXN (Nasdaq-100), RVX (Russell 2000), GVZ (gold), OVX (crude oil) and MOVE (Treasury yields).
+\end{itemize}
+
+\subsection{Evaluation tools}
+
+\paragraph{Diebold--Mariano test.} To compare two forecasts $a$ and $b$ by a loss $S_t$ (here the daily NLL or the daily FZ0 score), let $d_t=S_t^a-S_t^b$. The test statistic is $\bar d/\widehat{\mathrm{se}}(\bar d)$ with a Newey--West (HAC) standard error \citep{dm1995,neweywest1987}; we use 5 lags. A negative $\bar d$ favours $a$, and $|t|>1.96$ is significant at 5\%.
+
+\paragraph{Ljung--Box, ARCH-LM and PIT tests.} For standardized residuals $z_t$ and PIT values $u_t$ we run the Ljung--Box test \citep{ljungbox1978} on $z_t$ (leftover autocorrelation) and on $z_t^2$ (leftover volatility clustering), Engle's ARCH-LM test \citep{engle1982} (also clustering), all with 10 lags, and a Kolmogorov--Smirnov test of $u_t$ for uniformity \citep{diebold1998}. Large $p$-values are good in every case. The Jarque--Bera test \citep{jarquebera1980} checks normality of raw returns.
+
+\paragraph{Kupiec test.} A day is a \emph{breach} when the loss exceeds the forecast VaR. With $n$ days, $x$ breaches and level $\alpha$, the proportion-of-failures likelihood-ratio test of $H_0: \Prob(\text{breach})=1-\alpha$ \citep{kupiec1995} is
+\begin{equation}
+\mathrm{LR}_{uc}=2\Big[\ln\big((1-\hat p)^{n-x}\hat p^{\,x}\big)-\ln\big(\alpha^{n-x}(1-\alpha)^{x}\big)\Big]\sim\chi^2_1,\quad \hat p=x/n .
+\end{equation}
+
+\paragraph{Christoffersen tests.} Let $n_{ij}$ count day-to-day transitions from state $i$ to $j$ (1 = breach). Independence of breaches is tested by comparing a first-order Markov chain with an i.i.d.\ Bernoulli, $\mathrm{LR}_{ind}\sim\chi^2_1$; the conditional-coverage test adds the Kupiec statistic, $\mathrm{LR}_{cc}=\mathrm{LR}_{uc}+\mathrm{LR}_{ind}\sim\chi^2_2$ \citep{christoffersen1998}. With few breaches (as at 99\%) the $\chi^2$ approximation is poor.
+
+\paragraph{Acerbi--Szekely $Z_2$.} This test checks whether CVaR is the right size on breach days \citep{acerbi2014}:
+\begin{equation}
+Z_2=\frac{1}{T}\sum_{t=1}^{T}\frac{L_t\,\ind\{L_t>\VaR_t\}}{(1-\alpha)\,\CVaR_t}-1 .
+\end{equation}
+Its expectation is $0$ if the forecasts are right, it is positive if CVaR is too small (risk understated) and negative if too large. The $p$-value is one-sided and obtained by Monte Carlo, resampling each day's loss from that day's simulated loss distribution ($10{,}000$ replications).
+
+\paragraph{FZ0 score.} The pair $(\VaR_\alpha,\CVaR_\alpha)$ is jointly elicitable \citep{fissler2016}, so one \emph{strictly consistent} scoring function ranks joint forecasts. We use the FZ0 loss \citep{patton2019}, with $v$ the VaR and $e>0$ the CVaR forecast:
+\begin{equation}
+S(L,v,e)=\frac{\ind\{L>v\}\,(L-v)}{(1-\alpha)\,e}+\frac{v}{e}+\ln e-1 .
+\end{equation}
+Lower is better. Averaging $S$ over days and comparing two models with the Diebold--Mariano test gives the ranking used throughout.

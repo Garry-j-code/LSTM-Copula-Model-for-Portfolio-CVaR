@@ -1,0 +1,80 @@
+\section{Results III: robustness and supplementary analyses}
+\label{sec:robust}
+
+The three analyses in this section were run after the main test period. They check whether the main conclusion depends on one asset (\Cref{sec:swap}), whether the constant tail-shape assumption is reasonable (\Cref{sec:drift}), and how the reference paper's single-split design behaves on our data (\Cref{sec:paper}). \textbf{None of them changes the frozen configuration.}
+
+\subsection{Sensitivity: DBC in place of USO}
+\label{sec:swap}
+
+USO's 2020 roll-methodology change and reverse split make its returns around April 2020 hard to compare with other years. The sensitivity run keeps the frozen configuration and the test period but replaces USO by DBC (a broad commodity fund led by energy, with the OVX oil index as its implied-volatility feature). It is not a separate test. The full tables are in \Cref{app:swap}; \Cref{tab:swap-primary} gives the primary comparison.
+
+\input{tables/swap_primary}
+
+\begin{itemize}
+\item \textbf{The conclusions do not change.} F2-$t$ against B3-$t$ on FZ0 is $-0.026$ ($t=-0.91$) at 95\% and $-0.013$ ($t=-0.18$) at 99\%, against $-0.018$ and $+0.013$ with USO. Across assets, F1 beats F0 by 0.011 ($t=-4.7$), F2 and F3 add little, and F1--F3 beat GARCH by 0.013--0.015 ($t\approx-4$).
+\item \textbf{DBC is easier for the LSTM than USO.} F0 against GARCH on DBC is $+0.006$ ($t=+1.3$) against $+0.036$ ($t=+3.2$) on USO, and the F2 gain over GARCH is $-0.008$ ($t=-1.3$). DBC's implied-volatility proxy (OVX) is a looser match than for USO.
+\item \textbf{The stress window looks the same.} At 99\% B3-$t$ and F0-$t$ record 4 breaches and F1--F3 record 6 against 0.6 expected, and every model rejects coverage. $Z_2$ is 6.0 for B3-$t$ and 10.2--10.7 for F1--F3. F2-$t$ is worse than B3-$t$ by $+0.54$ and $+1.8$ ($t=0.8$ and $1.0$), not significant.
+\item \textbf{Filter diagnostics are unchanged:} the LSTMs reject for 7--8 of ten assets on squared-residual clustering, GARCH for 4.
+\end{itemize}
+
+The USO quirks therefore do not drive the main result.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{test_swap_fz0_cumulative.png}
+\caption{Cumulative FZ0 relative to B3-$t$ in the DBC-swap run, 95\% (left) and 99\% (right). The picture matches \Cref{fig:test-fz0}.}
+\label{fig:swap-fz0}
+\end{figure}
+
+\subsection{Is the tail shape drifting?}
+\label{sec:drift}
+
+The proposal keeps $\nu$ and $\lambda$ as single constants per asset and lets them vary over time only if diagnostics show the tail shape drifting. We check this on the cached out-of-sample forecasts of both periods (2013--2018 and 2019--June 2026). The LSTM learns one $(\nu,\lambda)$ per asset at each yearly fold, and GARCH refits monthly, so its yearly value is the mean over the year (\Cref{fig:td-nu}; the year-by-year tables are in \Cref{app:drift}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{td_nu_by_year.png}
+\caption{$\nu$ in use in each calendar year, F0 LSTM and GARCH, by asset. The dashed line marks the start of the test period.}
+\label{fig:td-nu}
+\end{figure}
+
+The LSTM's $\nu$ stays in a band for each asset (SPY 5.3--6.6, QQQ 5.3--6.5, GLD 4.9--5.7, but TLT 6--10, EEM 5.4--8.2, USO 5.5--8.3, and HYG rising from 4.0 to 5.9). GARCH's $\nu$, re-estimated each month on a growing sample, drifts slowly with the sample: it falls for IWM (about 20 to 10), TLT (22 to 15) and USO (12 to 8) as more of the 2008--2009 crisis weighs in, and rises for HYG (3.9 to 5.4) and LQD (6.3 to 8.0).
+
+\paragraph{Likelihood-ratio test.} For each asset and calendar year, a likelihood-ratio test compares the standardized residuals with the skewed-$t$ shape in use, with the scale freed so that a volatility error is not read as a tail-shape error ($\chi^2_2$). If the shape were right in every year, about 5\% of asset-years would reject.
+
+\input{tables/td_lr}
+
+The test rejects far more often than 5\% (\Cref{tab:td-lr}): 36 of 140 asset-years for F0 (26\%), 43 for F1 and F2, 38 for F3 and 24 for GARCH (17\%), against about 7 expected. But the direction matters. For F0, 30 of the 36 rejections have the year's own fit showing \emph{lighter} tails than the $\nu$ in use, and across all F0 asset-years $\hat\nu$ exceeds the $\nu$ in use 75\% of the time (median ratio 1.4 in the selection period and 1.6 in the test period). That is the opposite of what leftover volatility clustering alone would produce: a constant $\nu$ learned over a training sample that includes the 2008--2009 crisis is heavier than a typical later year needs. The exceptions are the stress years: in 2020 F0's year-specific $\hat\nu$ is 4.9 against 6.0 in use (GARCH 4.3 against 6.8), and 2025 is slightly heavier too (5.3 against 5.7).
+
+The year-specific estimates are noisy and do not persist: they range from 4.9 (2020) to 23.0 (2023) across the median asset, and the correlation of an asset's $\ln\hat\nu$ with the next year's is 0.09. A slow drift in tail shape would show up as persistence; this looks like estimation noise (about 250 days per asset-year) plus regime events.
+
+\input{tables/td_asset}
+
+\paragraph{Tail shares by year.} \Cref{tab:td-tails} gives the share of PIT values in each tail, pooled over assets, and \Cref{fig:td-tails} shows F0 and GARCH year by year.
+
+\input{tables/td_tails}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{td_tail_rates_by_year.png}
+\caption{Share of PIT values in the lower 5\% (left) and upper 5\% (right) tail, all assets pooled, by year. A calibrated forecast gives 5\%.}
+\label{fig:td-tails}
+\end{figure}
+
+In 2013--2018 the forecasts were too wide (F0: 3.8\% below the 5\% mark and 0.48\% below the 1\% mark); in 2019--2026 they are about right at 1\% (F0 1.05\%, GARCH 1.16\%) and slightly narrow at 5\% (5.3\% and 5.4\%). F0's lower-5\% share runs from 1.8\% in calm 2017 to 7.9\% in 2022, and GARCH moves less (3.0\% to 6.9\%), which fits its monthly refit against the LSTM's yearly one.
+
+\paragraph{Conclusion.} There is no evidence of persistent tail-shape drift, so the constant $\nu$ and $\lambda$ stay. What moves with the market is the \emph{volatility level}, and the forecasts adapt to it too slowly, mainly for the LSTM. This points to the $\sigma$ forecast (for example the refit frequency, which was not tested) and not to the shape. A regime-dependent $\nu$, heavier in crashes, is a possible exploratory follow-up. The limits are modest power with about 250 days per asset-year (124 for 2026), pooling of ten correlated assets, and the fact that GARCH's yearly shape is an average of twelve monthly values.
+
+\subsection{The reference paper's setup on our data}
+\label{sec:paper}
+
+As a sanity check we reran the design of \citet{xu2025}: 2013--2023, one chronological 80/20 split, one LSTM per asset fitted once, and one static $t$ copula, using our F0 LSTM, the same ten-ETF equal-weight portfolio and the same backtests. This is \textbf{supplementary}: it is not a replication of the paper's numbers (its accuracy metric is undefined), and nothing in the main study depends on it. Unlike the main study there are no yearly refits and no rolling copula. Where the paper is silent we chose: the LSTM trains on the first 90\% of the training sample and early-stops on the last 10\%, and the copula is fitted on the in-sample PITs. The LSTM is trained to 27~November 2020, early-stopped to 15~October 2021, and tested on 554 days from 18~October 2021 to 29~December 2023.
+
+\input{tables/paper_nll}
+
+With one fit and no refits, the LSTM is on average the \emph{worse} marginal forecaster: its NLL is 0.026 per day above GARCH's (DM $t=+4.86$), better for SPY, EFA and EEM and clearly worse for TLT ($+0.158$), IWM ($+0.077$), USO ($+0.050$) and LQD ($+0.040$). The test sample contains the 2022 rate shock, which neither model's training period (to November 2020) covered. GARCH, which carries its volatility forward day by day, may adapt better than a network that is never refit; \emph{this was not tested}. The main study refits the LSTM every year, and its F0 version there ties GARCH.
+
+\input{tables/paper_bt}
+\input{tables/paper_fz}
+
+At portfolio level the LSTM is not worse. F0 with a static $t$ copula has a lower FZ0 than GARCH with the same copula, by 0.044 at 95\% ($t=-1.4$) and 0.046 at 99\% ($t=-0.7$), neither significant. A worse average marginal NLL does not imply worse portfolio risk, because the portfolio score depends on the aggregate and on the dependence. At 99\% both are fine (7 and 6 breaches against 5.54 expected); at 95\% both breach too often (38 for the LSTM, Kupiec $p=0.057$, and 43 for GARCH, $p=0.006$, $Z_2$ $p=0.009$). The LSTM version beats plain historical simulation by 0.13 at 95\% ($t=-2.2$) and 0.26 at 99\% ($t=-2.1$); the GARCH version does so only insignificantly. The limits are one split, 554 days (5.5 expected breaches at 99\%), and our choices where the paper is silent.

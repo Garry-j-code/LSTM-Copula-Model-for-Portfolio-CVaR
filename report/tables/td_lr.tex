@@ -1,0 +1,24 @@
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Year-by-year likelihood-ratio test of the residuals against the tail shape in use.}\label{tab:td-lr}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+\textbf{model, period} & \textbf{asset-years} & \textbf{rejected at 5\%} & \textbf{expected if no drift} & \textbf{share} & \textbf{binomial $p$} & \textbf{rejections with heavier tails} & \textbf{median $\hat\nu$ / $\nu$ in use} \\
+\midrule
+F0, selection & 60 & 13 & 3 & 0.217 & $6.85\times10^{-6}$ & 1 & 1.36 \\
+F0, test & 80 & 23 & 4 & 0.287 & $5.00\times10^{-12}$ & 5 & 1.58 \\
+F1, selection & 60 & 20 & 3 & 0.333 & $5.71\times10^{-12}$ & 4 & 1.21 \\
+F1, test & 80 & 23 & 4 & 0.287 & $5.00\times10^{-12}$ & 8 & 1.62 \\
+F2, selection & 60 & 16 & 3 & 0.267 & $2.76\times10^{-8}$ & 2 & 1.25 \\
+F2, test & 80 & 27 & 4 & 0.338 & $8.39\times10^{-16}$ & 7 & 1.69 \\
+F3, selection & 60 & 16 & 3 & 0.267 & $2.76\times10^{-8}$ & 3 & 1.29 \\
+F3, test & 80 & 22 & 4 & 0.275 & $3.80\times10^{-11}$ & 6 & 1.62 \\
+GARCH, selection & 60 & 7 & 3 & 0.117 & 0.0297 & 3 & 1.03 \\
+GARCH, test & 80 & 17 & 4 & 0.212 & $3.74\times10^{-7}$ & 8 & 1.09 \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}{\footnotesize ``Heavier tails'' counts rejections where the year's own fit has a smaller $\nu$ than the one in use.}
+\end{table}

@@ -1,0 +1,17 @@
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Residual diagnostics of the first F0 LSTM and GARCH on the validation sample ($p$-values).}\label{tab:f0val-diag}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{model} & \textbf{LB(10) $z$ $p$} & \textbf{LB(10) $z^2$ $p$} & \textbf{ARCH-LM(10) $p$} & \textbf{PIT KS $p$} \\
+\midrule
+SPY LSTM & 0.179 & 0.086 & 0.129 & 0.005 \\
+SPY GARCH & 0.598 & 0.252 & 0.262 & 0.003 \\
+GLD LSTM & 0.286 & 0.435 & 0.524 & 0.034 \\
+GLD GARCH & 0.377 & 0.358 & 0.396 & 0.156 \\
+\bottomrule
+\end{tabular}}
+\end{table}

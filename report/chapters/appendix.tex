@@ -1,0 +1,53 @@
+\section{Distribution-check figures for the other nine ETFs}
+\label{app:distfigs}
+
+The SPY figure is in the main text (\Cref{fig:dist-spy}) and is not repeated here. Each figure shows, for the training sample 2008--2016: the QQ plot of raw returns against the normal (top left), the autocorrelation of squared returns (top right), the standardized GARCH(1,1) residuals against normal and skewed-$t$ densities on a log scale (bottom left), and the QQ plot of the residuals against the fitted skewed-$t$ (bottom right).
+
+\foreach \tk in {QQQ,IWM,EFA,EEM,TLT,LQD,HYG,GLD,USO}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{dist_\tk.png}
+\caption{Distribution checks, \tk, training sample 2008--2016.}
+\label{fig:app-dist-\tk}
+\end{figure}
+}
+
+\clearpage
+\section{Full results of the DBC-for-USO sensitivity run}
+\label{app:swap}
+
+The tables below are the counterparts of the main test-period tables (\Cref{sec:test}) with DBC in place of USO. They are summarised in \Cref{sec:swap}.
+
+\input{tables/swap_nll}
+\input{tables/swap_dm}
+\input{tables/swap_diag}
+\input{tables/swap_primary_stress}
+\input{tables/swap_bt}
+\input{tables/swap_fz}
+\input{tables/swap_bt_stress}
+\input{tables/swap_fz_stress}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{test_swap_pit_histograms.png}
+\caption{PIT histograms by asset (rows) and model (columns), DBC-swap run.}
+\label{fig:swap-pit}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{test_swap_losses.png}
+\caption{Portfolio losses with 99\% VaR and CVaR, DBC-swap run; red dots are VaR breaches.}
+\label{fig:swap-losses}
+\end{figure}
+
+\clearpage
+\section{Tail-shape drift: yearly shape parameters}
+\label{app:drift}
+
+The tables give the value of $\nu$ and $\lambda$ in use in each calendar year. For the LSTM this is a different fit each year (not the same model re-estimated on that year's data); for GARCH it is the mean of the monthly fits.
+
+\input{tables/td_f0_nu}
+\input{tables/td_f0_lambda}
+\input{tables/td_garch_nu}
+\input{tables/td_garch_lambda}

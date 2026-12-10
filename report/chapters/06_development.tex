@@ -1,0 +1,125 @@
+\section{Results I: model development and selection}
+\label{sec:dev}
+
+This section follows the order in which the work was done. Nothing here uses data after 31~December 2018.
+
+\subsection{A first LSTM against GARCH (F0, SPY and GLD)}
+\label{sec:f0}
+
+The first experiment trained the returns-only LSTM (F0) for two test assets, SPY and GLD, on 2008--2016 with three seeds, and compared it with GARCH(1,1)-skewed-$t$ fitted on the same data on the 2017--2018 validation sample.
+
+\input{tables/f0val}
+
+\Cref{tab:f0val} shows that with past returns only the LSTM does not beat GARCH.
+
+\begin{itemize}
+\item \textbf{SPY: a tie.} The LSTM's NLL is 0.011 lower per day, not significant (DM $t=-0.91$). A single-seed run had shown a significant LSTM win ($-0.030$, $t=-2.19$) because early stopping had picked a lucky epoch on a noisy single-seed validation curve. Averaging three seeds removed most of that luck, and the advantage went with it.
+\item \textbf{GLD: the LSTM is worse.} Its NLL is 0.014 higher per day (DM $t=3.38$). Gold was calm and stable in 2017--2018, so there was little to forecast and the LSTM learned little beyond the average level.
+\item \textbf{Seeds disagree more than the gaps.} The standard deviation of the per-seed NLL is 0.011 for SPY and 0.026 for GLD, the same size as the LSTM--GARCH differences, so single-seed results are not reliable.
+\item \textbf{$\nu$ is barely learned.} The LSTM's $\nu$ stays near its starting value of 6 (5.95 for SPY, 5.65 for GLD), while GARCH estimates 4.9 for GLD. With one learning rate for all weights, the scalar $\nu$ gets too little update before early stopping. This led to the separate learning rate for $\nu$ and $\lambda$ (\Cref{sec:lstm}).
+\end{itemize}
+
+\input{tables/f0val_diag}
+
+Both models work as filters (no residual autocorrelation, all Ljung--Box $p>0.17$ on $z$), though the SPY LSTM leaves slight volatility clustering ($p=0.09$ on $z^2$). The PIT histograms (\Cref{fig:f0val}) are humped in the middle for both models: the forecasts were too wide for the unusually calm 2017, which is a property of the period and not of the LSTM.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{f0val_SPY.png}
+\includegraphics[width=0.49\textwidth]{f0val_GLD.png}
+\caption{First F0 LSTM against GARCH on the 2017--2018 validation sample for SPY (left) and GLD (right): forecast volatility, validation loss by epoch, and PIT histograms.}
+\label{fig:f0val}
+\end{figure}
+
+\subsection{Walk-forward validation of F0}
+\label{sec:wf-results}
+
+Because the two-year validation split was so noisy, the comparison was repeated with walk-forward validation (\Cref{sec:wf}), scoring each year 2013--2018 out of sample. This version includes the separate learning rate for $\nu$ and $\lambda$; before the fix, the pooled GLD gap had been $+0.024$.
+
+\input{tables/wf_pooled}
+\input{tables/wf_year}
+
+\begin{itemize}
+\item \textbf{SPY: the LSTM wins.} It beats GARCH in 5 of 6 years (pooled $-0.028$ per day, DM $t=-4.18$), mostly in 2013--2016. Its $\sigma$ reacts more sharply to selloffs (August 2015, early 2016, February 2018) and falls lower in calm stretches. A likely reason is the leverage effect, which GARCH(1,1) cannot capture because it is symmetric. \emph{This explanation was not tested}; an asymmetric GARCH (GJR) benchmark would show how much of the gain is asymmetry.
+\item \textbf{GLD: the LSTM loses.} It is worse in 5 of 6 years (pooled $+0.017$, $t=5.03$). Its residuals keep strong volatility clustering and its $\sigma$ stays too high in calm periods (about 0.85\% in 2017--2018 where GARCH tracks the calm down to 0.65\%). With only 60 days of returns as input the LSTM does not follow slow changes in gold's volatility level. The realized-volatility features of F1 were the obvious next test.
+\item \textbf{Tails are now learned.} With the separate learning rate, the LSTM's $\nu$ matches GARCH's year by year for GLD (about 4.9--5.5) and is close for SPY (about 5.8--6.0); $\lambda$ settles around $-0.2$ for SPY and $-0.05$ to $-0.09$ for GLD.
+\item \textbf{The single 2017--2018 split was unrepresentative.} Those were SPY's two weakest LSTM years, so the earlier single-split ``tie'' understated the LSTM on SPY.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{wf_SPY.png}
+\caption{Walk-forward F0 for SPY: LSTM$-$GARCH NLL per scored year with 95\% confidence intervals (top left), forecast volatility (top right), and pooled PIT histograms for the LSTM (bottom left) and GARCH (bottom right).}
+\label{fig:wf-spy}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{wf_GLD.png}
+\caption{Walk-forward F0 for GLD, same layout as \Cref{fig:wf-spy}.}
+\label{fig:wf-gld}
+\end{figure}
+
+\input{tables/wf_diag}
+
+The pooled PIT tests reject uniformity for both models on both assets, so calibration is imperfect for both; GARCH is worse on SPY ($p=0.002$ against $0.006$) and better on GLD ($0.004$ against $0.0001$). Training is stable enough: after the learning rate drops the stopping year's loss goes flat, with one exception (the GLD 2014 fold overfits, with training loss falling while the stopping-year loss rises after epoch 12).
+
+\subsection{Selection period: feature sets and the portfolio}
+\label{sec:selection}
+
+With the architecture fixed, all four feature sets and the benchmarks were compared on the selection period. Marginal forecasts are scored over the walk-forward years 2013--2018; the portfolio backtests cover 1{,}010 days from 26~December 2014 to 31~December 2018, the earliest start allowed by the 500-day copula window.
+
+\subsubsection{Marginal forecasts}
+
+\input{tables/sel_nll}
+\input{tables/sel_dm}
+
+\begin{itemize}
+\item \textbf{Volatility features help; F1 is the clear step.} Across assets F1 beats F0 by 0.010 NLL per day (DM $t=-3.6$); the gain is largest and most reliable for HYG ($-0.042$, $t=-6.2$) and also significant for IWM, EFA and LQD.
+\item \textbf{Implied volatility adds a little.} F2 beats F1 by 0.004 ($t=-1.9$), borderline across assets, and F2 has the lowest pooled NLL (1.133).
+\item \textbf{Macro features do nothing.} F3 against F1 is $+0.001$ ($t=+1.0$); it is worse for HYG and no better anywhere else.
+\item \textbf{F0 ties GARCH; F1--F3 beat it.} F0 against GARCH is $0.000$ ($t=0.1$) across assets; F1, F2 and F3 beat GARCH ($t=-2.5$, $-3.3$, $-2.1$).
+\item \textbf{GLD is the exception, again.} Every LSTM is worse than GARCH on GLD ($+0.012$ to $+0.019$), and gold's own implied-volatility index (F2) does not fix it.
+\end{itemize}
+
+\input{tables/sel_diag}
+
+The LSTMs leave slightly more volatility clustering than GARCH (3--4 assets rejected against 1--2), while F1 is the best calibrated by the PIT test (0 of 10 rejected, against 5 for F0 and 4 for GARCH). The differences are small and rest on single $p$-values.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{selection_pit_histograms.png}
+\caption{PIT histograms by asset (rows) and model (columns), selection period (flat = calibrated; lower tail on the left). Over 2013--2018 the F0 and GARCH histograms are humped, which means the forecasts were too wide; F1--F3 are flatter.}
+\label{fig:sel-pit}
+\end{figure}
+
+\subsubsection{Portfolio VaR and CVaR}
+
+\input{tables/sel_bt}
+
+\begin{itemize}
+\item \textbf{The copula-only benchmarks fail.} B1 and B2 breach too often at 95\% (66--70 breaches against 50.5 expected; Kupiec $p$ between 0.008 and 0.03) and understate CVaR at both levels ($Z_2$ $p<0.05$). B1's VaR is flat for months and is breached in clusters, in August 2015 and February 2018.
+\item \textbf{GARCH marginals fix most of that.} B3 passes every test at both levels (all Kupiec and $Z_2$ $p$-values above 0.2). Its FZ0 is far below B2's ($-0.17$, $t=-3.7$ at 95\%).
+\item \textbf{F0 is too cautious.} It breaches 39 times at 95\% and 6 times at 99\% (expected 50.5 and 10.1), with negative $Z_2$: its CVaR is oversized, mainly in calm 2017.
+\item \textbf{F1--F3 are calibrated.} Breaches are close to nominal (50--55 at 95\%, 9--10 at 99\%) and $Z_2$ is near zero. F1 beats F0 on FZ0 ($-0.037$, $t=-2.6$ at 95\%).
+\end{itemize}
+
+\input{tables/sel_primary}
+
+\begin{itemize}
+\item \textbf{Against GARCH-copula the LSTMs' point estimates are better but not significant.} F1, F2 and F3 all have lower FZ0 than B3 at both levels, F2 with the largest gap (\Cref{tab:sel-primary}: $-0.035$ at 95\%, $-0.073$ at 99\%; $t=-1.5$ and $-1.4$). No difference reaches $|t|=1.96$. The gain over GARCH-copula is smaller than over the copula-only benchmark, in the direction of H2.
+\item \textbf{Gaussian and $t$ copulas are indistinguishable} in this period, which had no crash on the scale of 2008 or 2020.
+\end{itemize}
+
+\input{tables/sel_fz}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{selection_losses.png}
+\caption{Portfolio losses and 99\% VaR and CVaR for selected models in the selection period; red dots mark VaR breaches.}
+\label{fig:sel-losses}
+\end{figure}
+
+\paragraph{Limits of the selection evidence.} The 99\% level has low power: about 10 breaches are expected, the Christoffersen independence test is unreliable with so few, and Kupiec cannot separate 6 from 10 breaches. The sample is calm (2017 was unusually quiet, which is when F0's VaR looks too high) and the 2020 stress is not in it. Many comparisons are made without correction. Finally, the LSTM forecast is a three-seed average, which carries an ensemble advantage that GARCH, with a single fit, does not have.
+
+\paragraph{Freezing.} Nothing in these results argued for changing the architecture or the copula settings. The configuration was frozen (commit \code{9700718}) with the pre-registered headline comparison \textbf{F2-$t$ against B3-$t$ on FZ0}, consistent with the selection results, in which F2 had the lowest pooled NLL and the largest (if insignificant) FZ0 advantage over GARCH-copula.

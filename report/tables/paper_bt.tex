@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Reference-paper design: portfolio VaR/CVaR backtests on the 554-day test sample.}\label{tab:paper-bt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+\textbf{model} & \textbf{level} & \textbf{breaches} & \textbf{expected} & \textbf{Kupiec $p$} & \textbf{Chr.\ ind.\ $p$} & \textbf{Chr.\ cc $p$} & \textbf{$Z_2$} & \textbf{$Z_2$ $p$} & \textbf{FZ0} \\
+\midrule
+B1 & 95\% & 29 & 27.7 & 0.8014 & 0.2571 & 0.5097 & $-$0.00579 & 0.4999 & 0.6319 \\
+B1 & 99\% & 4 & 5.54 & 0.489 & 0.8092 & 0.7645 & $-$0.2303 & 0.6807 & 1.066 \\
+F0 LSTM + static t copula (paper) & 95\% & 38 & 27.7 & 0.05673 & 0.8001 & 0.1577 & 0.3159 & 0.05939 & 0.5026 \\
+F0 LSTM + static t copula (paper) & 99\% & 7 & 5.54 & 0.5492 & 0.6718 & 0.7641 & 0.1382 & 0.3474 & 0.8012 \\
+GARCH + static t copula & 95\% & 43 & 27.7 & 0.005617 & 0.149 & 0.007627 & 0.4971 & 0.008799 & 0.547 \\
+GARCH + static t copula & 99\% & 6 & 5.54 & 0.8463 & 0.7167 & 0.9189 & 0.07115 & 0.4029 & 0.8467 \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}{\footnotesize Kupiec and Christoffersen $p$-values test the number of breaches and their clustering; a small $p$-value rejects the model. $Z_2>0$ means CVaR is too small on breach days. $Z_2$ $p$-values are Monte Carlo ($10{,}000$ replications), so the smallest possible value is about $10^{-4}$. FZ0 is the joint VaR--CVaR score (lower is better).}
+\end{table}

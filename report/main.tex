@@ -1,0 +1,93 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs,longtable,array}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\setstretch{1.08}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\setcounter{tocdepth}{2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Feature-Enriched LSTM--Copula Models for Portfolio CVaR}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+% notation
+\newcommand{\VaR}{\mathrm{VaR}}
+\newcommand{\CVaR}{\mathrm{CVaR}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\DeclareMathOperator{\softplus}{softplus}
+
+\title{\textbf{Feature-Enriched LSTM--Copula Models\\for Multi-Asset Portfolio CVaR}\\[0.6em]
+\large Do volatility and macro features improve one-day risk forecasts\\for a ten-ETF portfolio?}
+\author{Gagan Jakhu \and Nav Pathak \and Aaryan Nannapaneni \and Daniel Stallone}
+\date{Advanced Machine Learning course project\\December 2026}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2.5cm}
+{\LARGE\bfseries Feature-Enriched LSTM--Copula Models\\[0.3em] for Multi-Asset Portfolio CVaR\par}
+\vspace{1.2cm}
+{\large Do volatility and macro features improve one-day risk forecasts\\ for a ten-ETF portfolio?\par}
+\vspace{2.2cm}
+{\Large Gagan Jakhu \quad Nav Pathak\\[0.4em] Aaryan Nannapaneni \quad Daniel Stallone\par}
+\vspace{2cm}
+{\large Advanced Machine Learning\\ Course project report\par}
+\vspace{0.8cm}
+{\large December 2026\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\input{chapters/abstract}
+\clearpage
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/01_introduction}
+\input{chapters/02_background}
+\input{chapters/03_data}
+\input{chapters/04_methodology}
+\input{chapters/05_implementation}
+\input{chapters/06_development}
+\input{chapters/07_test}
+\input{chapters/08_robustness}
+\input{chapters/09_discussion}
+\input{chapters/10_conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\input{chapters/appendix}
+
+\end{document}

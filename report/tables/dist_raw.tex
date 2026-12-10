@@ -1,0 +1,24 @@
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Raw daily log returns (\%), training sample 2008--2016.}\label{tab:dist-raw}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+\textbf{asset} & \textbf{$n$} & \textbf{mean} & \textbf{std} & \textbf{skew} & \textbf{excess\_kurt} & \textbf{jarque\_bera\_p} & \textbf{LB(10) $r^2$ $p$} \\
+\midrule
+SPY & 2266 & 0.027 & 1.342 & $-$0.080 & 13.007 & 0.000 & 0.000 \\
+QQQ & 2266 & 0.042 & 1.384 & $-$0.100 & 7.319 & 0.000 & 0.000 \\
+IWM & 2266 & 0.032 & 1.665 & $-$0.380 & 5.354 & 0.000 & 0.000 \\
+EFA & 2266 & $-$0.001 & 1.626 & $-$0.106 & 10.409 & 0.000 & 0.000 \\
+EEM & 2266 & $-$0.007 & 2.105 & 0.302 & 14.957 & 0.000 & 0.000 \\
+TLT & 2266 & 0.023 & 0.986 & $-$0.033 & 1.325 & 0.000 & 0.000 \\
+LQD & 2266 & 0.021 & 0.569 & $-$1.190 & 84.554 & 0.000 & 0.000 \\
+HYG & 2266 & 0.022 & 0.828 & 0.420 & 34.201 & 0.000 & 0.000 \\
+GLD & 2266 & 0.011 & 1.256 & $-$0.191 & 6.263 & 0.000 & 0.000 \\
+USO & 2266 & $-$0.084 & 2.291 & $-$0.124 & 2.199 & 0.000 & 0.000 \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}{\footnotesize Jarque--Bera tests normality; LB(10) $r^2$ is a Ljung--Box test on squared returns (small $p$: volatility clustering).}
+\end{table}
