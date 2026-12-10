@@ -1,0 +1,56 @@
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Motivation}
+
+Banks, funds and regulators summarise the downside risk of a portfolio with two numbers. \emph{Value-at-Risk} (VaR) at level $\alpha$ is the loss that is exceeded with probability $1-\alpha$. \emph{Conditional Value-at-Risk} (CVaR, also called expected shortfall) is the average loss on the days when that threshold is exceeded. CVaR is the more informative measure for tail risk because it looks at how bad the bad days are and not only at where they begin \citep{artzner1999,rockafellar2000}.
+
+A good one-day-ahead CVaR forecast for a portfolio of several assets needs two ingredients that are easy to get wrong:
+
+\begin{enumerate}
+\item \textbf{A good forecast of each asset's return distribution.} Returns are volatile in clusters, heavy tailed and skewed, so the scale and shape of tomorrow's distribution change from day to day.
+\item \textbf{A good model of how the assets move together.} A portfolio's tail depends on whether the assets fall at the same time. A \emph{copula} separates this dependence from the marginal distributions and can allow it to be stronger in the tails \citep{sklar1959,demarta2005}.
+\end{enumerate}
+
+Classical practice uses GARCH-type models for the first ingredient \citep{bollerslev1986}. Recurrent neural networks, in particular long short-term memory (LSTM) networks \citep{hochreiter1997}, are an alternative that can learn nonlinear dependence on a long history and can take additional inputs.
+
+\subsection{The reference paper and what we add}
+
+\citet{xu2025} propose an LSTM-copula hybrid. An LSTM is fitted for each asset on a window of that asset's own past returns, a distribution is fitted to the LSTM's residuals, a $t$-copula joins the assets, and VaR and CVaR are computed for a weighted portfolio. They report that it outperforms several baselines. Our reading of the paper found several gaps, which we address instead of copying:
+
+\begin{itemize}
+\item The ten assets are not named, the LSTM hyperparameters and the residual distribution are unspecified, and no code is published, so the results cannot be reproduced.
+\item The accuracy metric (``CVaR accuracy (\%)'') is not defined. We use standard, testable backtests instead.
+\item Extreme outliers are removed before training, which biases tail-risk estimates downward. We keep every observation.
+\item The $t$-copula is static and fitted once. We re-estimate it on a rolling window.
+\item The baselines omit the classical benchmarks historical simulation and GARCH-copula.
+\end{itemize}
+
+The paper's only network input is each asset's own return history. Our \textbf{contribution is on the input side}: we ablate feature sets (realized volatility, implied volatility, macro variables) and measure their effect on the marginal forecasts and on portfolio CVaR backtests.
+
+\subsection{Research questions}
+
+The study was specified in a proposal written before any results existed. It poses two questions with a hypothesis each.
+
+\begin{description}
+\item[RQ1 (feature value).] Which feature sets improve out-of-sample marginal density forecasts over a returns-only input? \\
+\emph{H1:} realized- and implied-volatility features give the largest gain, because volatility clustering drives tail risk.
+\item[RQ2 (portfolio risk).] Do better marginals translate into better portfolio CVaR backtests than copula models with standard marginals? \\
+\emph{H2:} yes, but the gain over GARCH-copula is smaller than over a static copula, because GARCH already captures volatility clustering.
+\end{description}
+
+A negative outcome was explicitly accepted as valid in the proposal: much of the literature finds GARCH hard to beat for one-day volatility, so a rigorous negative result is still a result.
+
+\subsection{Summary of contributions and findings}
+
+\begin{itemize}
+\item A reproducible pipeline for ten named ETFs from free data (Yahoo Finance and FRED), with a skewed-$t$ LSTM per asset, a rolling Gaussian or $t$ copula, and three benchmarks (13 portfolio models in total).
+\item A leakage-controlled protocol: walk-forward validation, a configuration frozen before any 2019+ forecast existed, and a single pre-registered headline comparison.
+\item \textbf{Per-asset result (RQ1).} Volatility features help (F1 beats F0 by 0.013 negative log-likelihood per day, $t=-5.1$), implied volatility adds a small and uneven gain, and macro features add nothing. The LSTM beats GARCH only with the volatility features; with returns alone it ties.
+\item \textbf{Portfolio result (RQ2).} The pre-registered comparison, F2-$t$ against GARCH-copula, shows no difference ($t=-0.64$ at 95\%, $+0.17$ at 99\%). GARCH marginals are clearly better than empirical marginals. The copula family matters little.
+\item \textbf{Stress and robustness.} Every model fails in February--April 2020. Swapping USO for DBC changes nothing, tail-shape parameters show no persistent drift, and the reference paper's single-split design gives a worse per-asset forecast for a model that is never refit.
+\end{itemize}
+
+\subsection{Organisation of the report}
+
+\Cref{sec:background} reviews the statistical background. \Cref{sec:data} describes the data and \Cref{sec:method} the models, validation scheme and evaluation protocol, including every departure from the proposal. \Cref{sec:impl} documents the implementation. Results follow in three parts: model development and selection (\Cref{sec:dev}), the single test-period run (\Cref{sec:test}) and robustness and supplementary analyses (\Cref{sec:robust}). \Cref{sec:discussion} discusses the findings and limits, and \Cref{sec:conclusion} concludes. The appendices hold the distribution-check figures for the other nine ETFs, the full tables of the DBC sensitivity run, and the yearly tail-shape tables.

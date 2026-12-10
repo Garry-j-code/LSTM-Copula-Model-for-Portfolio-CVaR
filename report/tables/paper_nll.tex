@@ -1,0 +1,24 @@
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Reference-paper design: marginal NLL on the 554-day test sample.}\label{tab:paper-nll}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+\textbf{asset} & \textbf{LSTM} & \textbf{GARCH} & \textbf{LSTM - GARCH} \\
+\midrule
+SPY & 1.518 & 1.543 & $-$0.025 \\
+QQQ & 1.865 & 1.862 & 0.003 \\
+IWM & 1.923 & 1.846 & 0.077 \\
+EFA & 1.476 & 1.505 & $-$0.030 \\
+EEM & 1.588 & 1.600 & $-$0.012 \\
+TLT & 1.798 & 1.640 & 0.158 \\
+LQD & 1.117 & 1.076 & 0.040 \\
+HYG & 0.881 & 0.880 & 0.001 \\
+GLD & 1.283 & 1.281 & 0.002 \\
+USO & 2.273 & 2.223 & 0.050 \\
+all assets & 1.572 & 1.546 & 0.026 \\
+\bottomrule
+\end{tabular}}
+\end{table}

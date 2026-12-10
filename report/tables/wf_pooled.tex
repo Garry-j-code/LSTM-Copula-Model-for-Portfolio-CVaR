@@ -1,0 +1,15 @@
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Walk-forward F0 LSTM against GARCH, pooled over the scored years 2013--2018.}\label{tab:wf-pooled}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+\textbf{asset} & \textbf{years} & \textbf{n days} & \textbf{NLL LSTM} & \textbf{NLL GARCH} & \textbf{LSTM - GARCH} & \textbf{DM $t$} & \textbf{years LSTM better} \\
+\midrule
+SPY & 2013-2018 & 1510 & 1.023 & 1.052 & $-$0.028 & $-$4.181 & 5 of 6 \\
+GLD & 2013-2018 & 1510 & 1.266 & 1.249 & 0.017 & 5.027 & 1 of 6 \\
+\bottomrule
+\end{tabular}}
+\end{table}

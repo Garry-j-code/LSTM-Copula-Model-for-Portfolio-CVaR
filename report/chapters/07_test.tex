@@ -1,0 +1,117 @@
+\section{Results II: the test period}
+\label{sec:test}
+
+The test period runs from 2~January 2019 to 30~June 2026, 1{,}883 trading days. It was run once on the configuration frozen in commit \code{9700718}, and \textbf{nothing was changed after seeing these results}. Settings: ten ETFs, equal weight, rebalanced daily; a 500-day copula window refit monthly; 10{,}000 joint draws per day; levels 95\% and 99\%; 10{,}000 Monte Carlo replications for the $Z_2$ $p$-values.
+
+\subsection{Marginal forecasts (RQ1)}
+\label{sec:test-marg}
+
+\input{tables/test_nll}
+
+\Cref{tab:test-nll} gives the mean NLL per day for each asset and model. Pooled over assets the ordering is F2 (1.352) $<$ F3 (1.354) $<$ F1 (1.355) $<$ GARCH (1.367) $\approx$ F0 (1.368). The pairwise Diebold--Mariano comparisons are in \Cref{tab:test-dm}.
+
+\input{tables/test_dm}
+
+\begin{itemize}
+\item \textbf{Volatility features help.} F1 beats F0 by 0.013 NLL per day across assets ($t=-5.1$). The gain is significant for QQQ, EEM, TLT, LQD, HYG and USO, and not for SPY, IWM, EFA or GLD.
+\item \textbf{Implied volatility adds a small, uneven gain.} F2 beats F1 by 0.003 across assets ($t=-1.7$), significantly for SPY ($t=-2.3$), IWM ($-2.1$) and USO ($-3.4$, using the oil index OVX).
+\item \textbf{Macro features add nothing overall.} F3 against F1 is $-0.001$ ($t=-0.5$): it helps EFA ($t=-2.6$) and hurts TLT ($t=+2.1$).
+\item \textbf{F0 ties GARCH; F1--F3 beat it.} F0 against GARCH is $+0.001$ ($t=0.4$): better for SPY and EFA, worse for TLT, LQD and USO ($t$ about 3). F1, F2 and F3 beat GARCH across assets by 0.012--0.015 ($t=-4.0$, $-4.1$, $-3.6$). F0 against GARCH isolates the \emph{functional form} and F1--F3 against F0 the \emph{extra information}, so the gain comes from the volatility features and not from the LSTM's form. Unlike in 2013--2018, GLD is no longer worse than GARCH.
+\end{itemize}
+
+\paragraph{The LSTMs are worse filters than GARCH.} \Cref{tab:test-diag} counts, per model, how many of the ten assets reject each residual test at 5\%.
+
+\input{tables/test_diag}
+
+Squared standardized residuals still show clustering for 7--8 of ten assets for the LSTMs (Ljung--Box and ARCH-LM), against 4 for GARCH, and PIT uniformity is rejected for 5--7 assets against 3. One possible reason is that the LSTM is refit once a year and GARCH every month, so GARCH adapts faster. \emph{This was not tested.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{test_pit_histograms.png}
+\caption{PIT histograms by asset (rows) and model (columns), test period 2019--June 2026. The histograms are close to flat with slightly raised outer bins, the opposite of the selection period: realized returns land in the extreme tails a little more often than forecast.}
+\label{fig:test-pit}
+\end{figure}
+
+Over 2019--2026 the pooled share of PIT values below the 5\% mark is 5.3\% (F0), 5.4\% (F1), 5.0\% (F2), 5.3\% (F3) and 5.4\% (GARCH), and above the 95\% mark 5.6\%, 5.7\%, 5.2\%, 5.7\% and 5.1\%. At the 1\% marks the shares are 0.95--1.18\%, close to nominal. F2 is the best calibrated of the LSTM models. The tail frequencies swing with the volatility regime (\Cref{sec:drift}).
+
+\subsection{Portfolio VaR and CVaR (RQ2)}
+\label{sec:test-port}
+
+\subsubsection{Pre-registered primary comparison}
+
+\input{tables/test_primary}
+
+The comparison fixed before the test period, F2-$t$ against B3-$t$ on FZ0, shows \textbf{no difference}: $-0.018$ ($t=-0.64$, $p=0.52$) at 95\% and $+0.013$ ($t=+0.17$, $p=0.87$) at 99\%. Better marginal forecasts did not turn into a measurably better portfolio CVaR than GARCH-copula. At 95\% this is a negative result with a clear test behind it; at 99\% the test has little power.
+
+\subsubsection{Backtests of all 13 models}
+
+\input{tables/test_bt}
+
+\begin{itemize}
+\item \textbf{At 95\% every model has about the right number of breaches} (90--103 against 94.15 expected; Kupiec $p\ge0.35$), and no model understates CVaR significantly except F1-Gaussian ($Z_2$ $p=0.043$). B1 and B2 breach in clusters (Christoffersen independence $p$ of 0.004--0.009); B3 and the LSTM models do not.
+\item \textbf{At 99\% every model breaches too often} (21--28 against 18.83 expected). Kupiec rejects only F1-Gaussian ($p=0.048$). CVaR on breach days is too small for nearly every model: $Z_2$ is positive for all (0.33--0.69) and $p<0.05$ for all but F0-$t$ ($p=0.084$). B1 and B2 breach in clusters ($p\approx10^{-4}$); the independence test is borderline for F1--F3 ($p=0.04$--0.07) and clean for B3 (0.34--0.37), though it is unreliable with so few breaches.
+\end{itemize}
+
+\subsubsection{FZ0 comparisons}
+
+\input{tables/test_fz}
+
+\begin{itemize}
+\item \textbf{The LSTM does not beat GARCH-copula at either level.} F1--F3 against B3 have FZ0 differences of $-0.014$ to $-0.021$ at 95\% and $+0.012$ to $+0.043$ at 99\%, none with $|t|$ above 1. The proposal expected the gain over GARCH-copula to be smaller than over a copula-only benchmark; here it is not detectable.
+\item \textbf{GARCH marginals clearly beat empirical marginals.} B3 against B2 on FZ0: $-0.22$ ($t=-2.3$) at 95\% and $-0.50$ ($t=-2.1$) at 99\% for the $t$ copula; $-0.23$ ($t=-2.3$) and $-0.52$ ($t=-2.0$) for the Gaussian.
+\item \textbf{The $t$ copula helps a little.} It lowers FZ0 against the Gaussian for B2 ($-0.012$, $t=-3.4$ at 95\%) and F1 ($-0.003$, $t=-2.0$). Everything else is within noise.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{test_losses.png}
+\caption{Portfolio loss (grey), 99\% VaR (blue) and 99\% CVaR (orange) for B1, B3-$t$, F0-$t$ and F2-$t$ over the test period; red dots are VaR breaches. B1's VaR stays flat for months after the March 2020 shock, while the model-based forecasts react within days.}
+\label{fig:test-losses}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{test_fz0_cumulative.png}
+\caption{Cumulative FZ0 relative to B3-$t$ at 95\% (left) and 99\% (right); below zero means better than B3-$t$. B1 and B2 jump in March 2020 and never recover. The LSTM models lose to B3-$t$ in March 2020, regain some of it at 95\% over 2021--2026, and stay above it at 99\%.}
+\label{fig:test-fz0}
+\end{figure}
+
+\subsection{Stress window: February to April 2020}
+\label{sec:stress}
+
+The proposal reports the stress window separately. It contains 62 trading days, so at the 99\% level only $0.62$ breaches are expected.
+
+\input{tables/test_primary_stress}
+\input{tables/test_bt_stress}
+
+\begin{itemize}
+\item \textbf{Every model fails.} Coverage is rejected at both levels for all models (Kupiec $p\le0.005$). At 99\% the models record B1 10, B2 9, B3 4, F0 5 and F1--F3 7 breaches. CVaR at 99\% is understated several-fold ($Z_2$ of 6.7 for B3, 8.2 for F0, 12.6--13.4 for F1--F3 and 22--24 for B1 and B2).
+\item \textbf{B3 and F0 are the least bad.} F1--F3 are worse than F0 (FZ0 difference $+0.42$ at 95\%, $+1.6$ at 99\%, $t\approx1.7$, $p\approx0.09$), and the F2-$t$ gap to B3-$t$ is $+0.67$ and $+2.2$ ($t=1.0$ and $1.1$). None of this is significant on 62 days. The realized-volatility features may react slowly to a sudden jump because they are trailing averages; \emph{this was not tested}.
+\end{itemize}
+
+\input{tables/test_fz_stress}
+
+\subsection{Summary of the test-period evidence}
+\label{sec:test-summary}
+
+\begin{table}[H]
+\centering\small
+\caption{Hypotheses and outcomes on the test period.}
+\label{tab:hyp}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}p{7.8cm}>{\raggedright\arraybackslash}p{2.6cm}}
+\toprule
+\textbf{Hypothesis} & \textbf{Evidence} & \textbf{Verdict} \\
+\midrule
+H1: volatility features give the largest marginal gain & F1 beats F0 by 0.013 ($t=-5.1$); implied volatility adds 0.003 ($t=-1.7$); macro adds nothing & Supported \\
+H2: better marginals help the portfolio, but less than over a static copula & F2-$t$ against B3-$t$: $t=-0.64$ (95\%), $+0.17$ (99\%); B3 beats B2 ($t=-2.0$ to $-2.3$) & No gain over GARCH-copula \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Limits.}
+\begin{itemize}
+\item \textbf{Many comparisons, no correction.} Only F2-$t$ against B3-$t$ was fixed in advance; all others are secondary.
+\item \textbf{99\% is low-powered:} about 19 breaches are expected over 1{,}883 days and 0.6 in the stress window.
+\item \textbf{Asymmetric refit frequency.} The LSTM forecast is a three-seed average refit yearly, and GARCH is refit monthly. The first favours the LSTM, the second GARCH.
+\item \textbf{One portfolio, one period:} equal-weight ten ETFs, 2019 to June 2026.
+\end{itemize}

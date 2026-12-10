@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Reference-paper design: FZ0 comparisons.}\label{tab:paper-fz}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{comparison} & \textbf{level} & \textbf{FZ0 diff.} & \textbf{DM $t$} & \textbf{$p$} \\
+\midrule
+F0 LSTM + static t copula (paper) $-$ GARCH + static t copula & 95\% & $-$0.04447 & $-$1.418 & 0.1562 \\
+F0 LSTM + static t copula (paper) $-$ GARCH + static t copula & 99\% & $-$0.04551 & $-$0.6626 & 0.5076 \\
+F0 LSTM + static t copula (paper) $-$ B1 & 95\% & $-$0.1293 & $-$2.212 & 0.02694 \\
+F0 LSTM + static t copula (paper) $-$ B1 & 99\% & $-$0.2649 & $-$2.144 & 0.03202 \\
+GARCH + static t copula $-$ B1 & 95\% & $-$0.08483 & $-$1.316 & 0.188 \\
+GARCH + static t copula $-$ B1 & 99\% & $-$0.2194 & $-$1.389 & 0.1648 \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}{\footnotesize $a-b<0$ means model $a$ has the lower FZ0 (is better). The $t$-statistic is a Diebold--Mariano statistic with Newey--West errors.}
+\end{table}

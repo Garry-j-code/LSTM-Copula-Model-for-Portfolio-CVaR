@@ -1,0 +1,17 @@
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Residual diagnostics of the walk-forward forecasts, pooled over 2013--2018 ($p$-values).}\label{tab:wf-diag}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{model} & \textbf{LB(10) $z$ $p$} & \textbf{LB(10) $z^2$ $p$} & \textbf{ARCH-LM(10) $p$} & \textbf{PIT KS $p$} \\
+\midrule
+SPY LSTM & 0.339 & 0.038 & 0.039 & 0.006 \\
+SPY GARCH & 0.538 & 0.030 & 0.031 & 0.002 \\
+GLD LSTM & 0.033 & 0.000 & 0.000 & 0.000 \\
+GLD GARCH & 0.097 & 0.007 & 0.006 & 0.004 \\
+\bottomrule
+\end{tabular}}
+\end{table}

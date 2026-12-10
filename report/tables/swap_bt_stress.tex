@@ -1,0 +1,42 @@
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{Portfolio VaR/CVaR backtests, February--April 2020 stress window (62 days).}\label{tab:swap-bt-stress}\\
+\toprule
+\textbf{model} & \textbf{level} & \textbf{breaches} & \textbf{expected} & \textbf{Kupiec $p$} & \textbf{Chr.\ ind.\ $p$} & \textbf{Chr.\ cc $p$} & \textbf{$Z_2$} & \textbf{$Z_2$ $p$} & \textbf{FZ0} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{model} & \textbf{level} & \textbf{breaches} & \textbf{expected} & \textbf{Kupiec $p$} & \textbf{Chr.\ ind.\ $p$} & \textbf{Chr.\ cc $p$} & \textbf{$Z_2$} & \textbf{$Z_2$ $p$} & \textbf{FZ0} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+B1 & 95\% & 13 & 3.1 & $1.15\times10^{-5}$ & 0.5449 & $5.53\times10^{-5}$ & 7.37 & $1.00\times10^{-4}$ & 5.978 \\
+B1 & 99\% & 9 & 0.62 & $1.14\times10^{-8}$ & 0.5142 & $6.76\times10^{-8}$ & 20.26 & $1.00\times10^{-4}$ & 12.66 \\
+B2-gaussian & 95\% & 13 & 3.1 & $1.15\times10^{-5}$ & 0.5449 & $5.53\times10^{-5}$ & 7.413 & $1.00\times10^{-4}$ & 5.879 \\
+B2-gaussian & 99\% & 9 & 0.62 & $1.14\times10^{-8}$ & 0.5142 & $6.76\times10^{-8}$ & 22.4 & $1.00\times10^{-4}$ & 12.79 \\
+B2-$t$ & 95\% & 13 & 3.1 & $1.15\times10^{-5}$ & 0.5449 & $5.53\times10^{-5}$ & 7.321 & $1.00\times10^{-4}$ & 5.864 \\
+B2-$t$ & 99\% & 9 & 0.62 & $1.14\times10^{-8}$ & 0.5142 & $6.76\times10^{-8}$ & 21.28 & $1.00\times10^{-4}$ & 12.18 \\
+B3-gaussian & 95\% & 7 & 3.1 & 0.04924 & 0.1821 & 0.05938 & 2.01 & 0.0025 & 2.184 \\
+B3-gaussian & 99\% & 3 & 0.62 & 0.02857 & 0.5774 & 0.07793 & 4.851 & 0.0045 & 3.239 \\
+B3-$t$ & 95\% & 7 & 3.1 & 0.04924 & 0.1821 & 0.05938 & 1.974 & 0.003 & 2.162 \\
+B3-$t$ & 99\% & 4 & 0.62 & 0.003869 & 0.4535 & 0.01164 & 5.95 & 0.0017 & 3.095 \\
+F0-gaussian & 95\% & 8 & 3.1 & 0.01614 & 0.3244 & 0.03406 & 2.361 & 0.0009999 & 2.213 \\
+F0-gaussian & 99\% & 4 & 0.62 & 0.003869 & 0.4535 & 0.01164 & 6.171 & 0.0013 & 3.21 \\
+F0-$t$ & 95\% & 8 & 3.1 & 0.01614 & 0.3244 & 0.03406 & 2.344 & 0.0007999 & 2.22 \\
+F0-$t$ & 99\% & 4 & 0.62 & 0.003869 & 0.4535 & 0.01164 & 6.014 & 0.0012 & 3.09 \\
+F1-gaussian & 95\% & 8 & 3.1 & 0.01614 & 0.3244 & 0.03406 & 2.887 & $1.00\times10^{-4}$ & 2.583 \\
+F1-gaussian & 99\% & 6 & 0.62 & $3.81\times10^{-5}$ & 0.5825 & 0.0001782 & 10.48 & $1.00\times10^{-4}$ & 4.608 \\
+F1-$t$ & 95\% & 8 & 3.1 & 0.01614 & 0.3244 & 0.03406 & 2.859 & 0.0003 & 2.567 \\
+F1-$t$ & 99\% & 6 & 0.62 & $3.81\times10^{-5}$ & 0.5825 & 0.0001782 & 10.21 & $1.00\times10^{-4}$ & 4.428 \\
+F2-gaussian & 95\% & 9 & 3.1 & 0.004687 & 0.5142 & 0.01483 & 3.25 & $1.00\times10^{-4}$ & 2.715 \\
+F2-gaussian & 99\% & 6 & 0.62 & $3.81\times10^{-5}$ & 0.5825 & 0.0001782 & 10.87 & $1.00\times10^{-4}$ & 5.041 \\
+F2-$t$ & 95\% & 9 & 3.1 & 0.004687 & 0.5142 & 0.01483 & 3.232 & $1.00\times10^{-4}$ & 2.707 \\
+F2-$t$ & 99\% & 6 & 0.62 & $3.81\times10^{-5}$ & 0.5825 & 0.0001782 & 10.73 & $1.00\times10^{-4}$ & 4.9 \\
+F3-gaussian & 95\% & 9 & 3.1 & 0.004687 & 0.5142 & 0.01483 & 3.127 & $1.00\times10^{-4}$ & 2.57 \\
+F3-gaussian & 99\% & 6 & 0.62 & $3.81\times10^{-5}$ & 0.5825 & 0.0001782 & 10.54 & $1.00\times10^{-4}$ & 4.652 \\
+F3-$t$ & 95\% & 9 & 3.1 & 0.004687 & 0.5142 & 0.01483 & 3.091 & $1.00\times10^{-4}$ & 2.562 \\
+F3-$t$ & 99\% & 6 & 0.62 & $3.81\times10^{-5}$ & 0.5825 & 0.0001782 & 10.29 & $1.00\times10^{-4}$ & 4.483 \\
+\end{longtable}
+\vspace{-1.2em}{\footnotesize Kupiec and Christoffersen $p$-values test the number of breaches and their clustering; a small $p$-value rejects the model. $Z_2>0$ means CVaR is too small on breach days. $Z_2$ $p$-values are Monte Carlo ($10{,}000$ replications), so the smallest possible value is about $10^{-4}$. FZ0 is the joint VaR--CVaR score (lower is better).\par}
+\endgroup

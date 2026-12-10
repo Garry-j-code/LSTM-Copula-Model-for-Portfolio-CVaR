@@ -1,0 +1,46 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Answers to the research questions}
+
+\paragraph{RQ1: which features improve the marginal forecasts?}
+Volatility features do (H1 is supported). Adding absolute return, realized volatility over three horizons and range volatility (F1) improves the NLL over returns alone by 0.010 per day in the selection period ($t=-3.6$) and 0.013 in the test period ($t=-5.1$). The gain is concentrated in the credit and bond ETFs (HYG, LQD, TLT), QQQ, EEM and USO. Implied-volatility indices (F2) add a small, uneven gain (0.003--0.004, $t\approx-1.7$ to $-1.9$) that is significant only for a few assets (SPY, IWM and USO in the test period). Macro variables (F3) add nothing: the difference to F1 is within $\pm0.001$ in both periods. The comparison with GARCH separates two ideas: with returns alone the LSTM only \emph{ties} GARCH (test period, $+0.001$, $t=0.4$), so the LSTM's functional form is not the source of the gain; once volatility features are supplied, it beats GARCH by 0.012--0.015 ($t\approx-4$). In other words, the feature engineering contributes what the network cannot learn from a 60-day return window.
+
+\paragraph{RQ2: does this carry through to the portfolio?}
+Not measurably. The pre-registered comparison between F2-$t$ and GARCH-copula gives FZ0 differences of $-0.018$ at 95\% and $+0.013$ at 99\% with $|t|<0.7$. The sign at 95\% favours the LSTM in every feature set (F1--F3: $-0.014$ to $-0.021$), consistent with the direction of H2 (a gain that is smaller against GARCH-copula than against a copula-only benchmark), but none is distinguishable from noise. The robust portfolio-level facts are that (i) volatility-filtered marginals (GARCH or LSTM) are much better than empirical marginals, (ii) the copula family matters little, and (iii) every model fails in a crash.
+
+\subsection{Why did better marginals not give better portfolio CVaR?}
+
+We did not test the following explanations, and they are offered as hypotheses:
+\begin{itemize}
+\item \textbf{The gain is small relative to the noise.} A 0.013 improvement in NLL is about one percent of a typical per-asset NLL of 1.35. A ten-asset average dilutes it, and a CVaR score driven by a few tail days is far noisier than the NLL, which is computed on every day. The standard errors of the FZ0 differences are correspondingly large.
+\item \textbf{The LSTMs are worse filters.} They leave more volatility clustering in the residuals (7--8 of ten assets reject against 4 for GARCH), so their volatility level lags the market. This may offset their better average likelihood. A possible cause is the yearly refit of the LSTM against GARCH's monthly refit, and the tail-drift analysis points to the volatility level, not the shape, as the main source of miscalibration.
+\item \textbf{NLL and portfolio risk are only loosely coupled.} In the reference-paper design the F0 LSTM is a clearly worse marginal forecaster than GARCH ($t=+4.86$) but not a worse portfolio model. The marginal likelihood weights every day and every part of the distribution equally, while CVaR depends on the lower tail of the aggregate.
+\item \textbf{The dependence model is shared.} All models use the same copula families on a 500-day window, so differences in the marginals are the only difference, and the dependence structure may be a common source of error that the marginals cannot fix.
+\end{itemize}
+
+\subsection{Stress behaviour}
+
+In February--April 2020 every model rejects coverage at both levels and understates CVaR several-fold. The ranking is informative: historical simulation and the empirical-marginal copula are the worst (they have no volatility filter, so their 500-day windows react slowly to a sudden shock), GARCH-copula and the returns-only LSTM are the least bad, and the volatility-feature LSTMs are somewhat worse. A plausible reason, again untested, is that trailing realized-volatility features move slowly when volatility jumps. This contrasts with the full-period result, in which the same models are among the best-calibrated at 95\%, and illustrates why the stress window was reported separately.
+
+\subsection{Limitations}
+
+\begin{itemize}
+\item \textbf{Multiple comparisons.} Only one comparison (F2-$t$ against B3-$t$) was fixed in advance; the many secondary tests are not corrected for multiplicity, so isolated $p$-values near 0.05 should not be over-read.
+\item \textbf{Power at the 99\% level.} About 19 breaches are expected over 1{,}883 days, and 0.6 in the stress window. Kupiec and especially Christoffersen's $\chi^2$ approximation are weak there, and many 99\% differences cannot be distinguished from zero.
+\item \textbf{Asymmetric refit frequency and ensembling.} The LSTM is refit yearly and GARCH monthly, and the LSTM forecast is a three-seed average while GARCH has a single fit. The first disadvantages the LSTM and the second advantages it.
+\item \textbf{One portfolio and one period.} Equal-weight, ten ETFs, daily rebalancing, 2019 to June 2026. Other asset universes, weights and horizons may behave differently.
+\item \textbf{Selection period.} The configuration was chosen on 2015--2018, a calm period with low 99\% power and no crash.
+\item \textbf{Data caveats.} Two Lehman-week observations (LQD, HYG) lie far outside any fitted tail and were not cross-checked against a second source; USO has structural quirks (handled by the DBC sensitivity run).
+\item \textbf{Unverified mechanisms.} The leverage-effect explanation of SPY's early advantage, the refit-frequency and slow-feature explanations above, and the 2022 rate-shock explanation of the paper-setup result are plausible but untested.
+\end{itemize}
+
+\subsection{Future work}
+
+\begin{itemize}
+\item An asymmetric GARCH benchmark (GJR-GARCH) to separate how much of the SPY gain is leverage asymmetry.
+\item Monthly (or more frequent) refits of the LSTM, or online adaptation, to test whether the refit frequency explains the filter gap.
+\item A regime-dependent $\nu$ (heavier in crashes) or a generalized Pareto tail, labelled as exploratory.
+\item Features that react faster to volatility jumps (for example short-horizon realized measures and intraday ranges).
+\item A longer or multi-regime selection period so that the 99\% level can be evaluated with more power, and other portfolios and weights.
+\end{itemize}

@@ -1,0 +1,196 @@
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Overview}
+
+The model is a two-stage (IFM) pipeline, \Cref{fig:pipeline}. For each asset $i$ and each forecast day $t$, a marginal model produces the parameters $(\mu_{i,t},\sigma_{i,t},\nu_i,\lambda_i)$ of a skewed-$t$ distribution for tomorrow's return, using only information up to the close of day $t-1$. A copula fitted to the recent PITs of the ten assets is then used to draw joint scenarios, which are mapped through the marginal quantile functions, aggregated to a portfolio loss, and summarised by VaR and CVaR. Each feature set runs through the same pipeline; only the LSTM inputs change.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=7mm and 9mm,
+  box/.style={draw,rounded corners=2pt,align=center,minimum height=10mm,minimum width=22mm,font=\small,fill=blue!6},
+  dstyle/.style={draw,rounded corners=2pt,align=center,minimum height=10mm,minimum width=22mm,font=\small,fill=gray!12},
+  rstyle/.style={draw,rounded corners=2pt,align=center,minimum height=10mm,minimum width=22mm,font=\small,fill=green!10},
+  arr/.style={-{Stealth[length=2.2mm]},thick}]
+\node[dstyle] (feat) {Feature set\\F0--F3\\(60-day window)};
+\node[box,right=of feat] (lstm) {Skewed-$t$\\LSTM\\(3 seeds)};
+\node[box,right=of lstm] (marg) {Marginal\\$F_{i,t}$\\$\mu,\sigma,\nu,\lambda$};
+\node[box,right=of marg] (pit) {PITs\\$u_{i,s}$\\500-day window};
+\node[box,below=of pit] (cop) {Copula fit\\Gaussian / $t$\\monthly refit};
+\node[box,left=of cop] (sim) {10{,}000 joint\\draws};
+\node[box,left=of sim] (port) {Portfolio\\loss\\(equal weight)};
+\node[rstyle,left=of port] (risk) {VaR, CVaR\\95\% / 99\%};
+\draw[arr] (feat)--(lstm);
+\draw[arr] (lstm)--(marg);
+\draw[arr] (marg)--(pit);
+\draw[arr] (pit)--(cop);
+\draw[arr] (cop)--(sim);
+\draw[arr] (sim)--(port);
+\draw[arr] (port)--(risk);
+\draw[arr,dashed] (marg.south) -- (sim.north);
+\end{tikzpicture}
+\caption{The two-stage pipeline. The dashed arrow shows that the day's forecast marginals are used to invert the copula draws.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Feature sets}
+\label{sec:features}
+
+Each asset's network input on day $t$ is a $60\times k$ matrix of the feature values on days $t-60,\dots,t-1$. A feature value on day $d$ uses data only up to the close of day $d$, so every forecast uses only information available at the previous close. Features are computed on demand from the cleaned price table and standardized with a scaler fitted on training rows only.
+
+\begin{table}[H]
+\centering\small
+\caption{Feature sets (per asset $i$, known at $t-1$).}
+\label{tab:featuresets}
+\begin{tabular}{llp{7.8cm}}
+\toprule
+\textbf{Set} & \textbf{Name} & \textbf{Features} \\
+\midrule
+F0 & Returns only & Daily log return (the reference paper's input) \\
+F1 & Realized volatility & F0 + absolute return, realized volatility over 5, 21 and 63 days, Parkinson range volatility \\
+F2 & Implied volatility & F1 + the asset's implied-volatility index (level and one-day change) \\
+F3 & Macro & F1 + daily change in the 10Y--2Y Treasury slope and in the Baa--Treasury credit spread \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+F1 against F0 measures the value of volatility features; F2 and F3 are each compared with F1, so that each group's contribution is isolated.
+
+\subsection{Skewed-$t$ LSTM marginal model}
+\label{sec:lstm}
+
+\paragraph{Architecture.} One LSTM layer with 32 hidden units reads the 60-day window. A linear head on the last hidden state outputs two numbers: the location $\mu$ and an unconstrained scale mapped to $\sigma=\softplus(\cdot)>0$. The shape parameters are \emph{single learned constants per asset}, $\nu=2+\softplus(\tilde\nu)$ and $\lambda=\tanh(\tilde\lambda)$, as in the proposal, so they are the same for all forecast days of a fold. The head bias starts at the training volatility ($\sigma\approx1$) and the shape at $\nu=6$, $\lambda=0$.
+
+\paragraph{Loss.} Each network is trained by maximum likelihood, minimizing the mean NLL $\ell_t=\ln\sigma_t-\ln f\big((r_t-\mu_t)/\sigma_t\mid\nu,\lambda\big)$ of the next-day return. The training target is the unscaled return in percent.
+
+\paragraph{Optimization.} Adam \citep{kingma2015} with a network learning rate of $10^{-3}$, batch size 64 and gradient-norm clipping at 1. The scalars $\nu$ and $\lambda$ get a larger learning rate ($10^{-2}$). This was needed: with one learning rate the scalar $\nu$ barely moved from its start value of 6 (\Cref{sec:f0}). Both rates are halved after 5 epochs without validation improvement. Training stops after 20 epochs without improvement or at 200 epochs, and the epoch with the lowest validation loss is kept.
+
+\paragraph{Three seeds.} Three networks (seeds 0, 1, 2) are trained side by side and stop together at the epoch where the \emph{average} validation loss across seeds is lowest, which is much less noisy than any single run's curve. The forecast used downstream is the mean of the three seeds' parameters $(\mu,\sigma,\nu,\lambda)$, the proposal's ``report the mean over seeds''.
+
+\subsection{Walk-forward validation}
+\label{sec:wf}
+
+A single two-year validation set (2017--2018) turned out to be too noisy to compare models reliably (\Cref{sec:wf-results}). Settings are therefore chosen by \emph{walk-forward validation}. For each scored year $Y$:
+\begin{itemize}
+\item the LSTM trains on data up to the end of $Y-2$,
+\item it early-stops on year $Y-1$,
+\item it then forecasts every day of $Y$ with fixed parameters, and the scaler is refit on that fold's training rows.
+\end{itemize}
+No year is used to choose its own stopping epoch. The same recipe is used for every year of the test period, so the LSTM is refit once a year. GARCH(1,1) is refit every month on all earlier data.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.65cm,y=0.75cm,font=\small]
+\foreach \i/\Y in {0/2013,1/2014,2/2015} {
+  \pgfmathsetmacro{\yy}{-\i}
+  \fill[blue!25] (0,\yy-0.3) rectangle (4+\i,\yy+0.3);
+  \fill[orange!45] (4+\i,\yy-0.3) rectangle (5+\i,\yy+0.3);
+  \fill[green!45] (5+\i,\yy-0.3) rectangle (6+\i,\yy+0.3);
+  \node[left] at (0,\yy) {Fold \Y};
+}
+\node at (2,-3) {$\vdots$};
+\fill[blue!25] (11,0.3) rectangle (12,0.9); \node[anchor=west] at (12.2,0.6) {train to $Y-2$};
+\fill[orange!45] (11,-0.6) rectangle (12,0); \node[anchor=west] at (12.2,-0.3) {early-stop on $Y-1$};
+\fill[green!45] (11,-1.5) rectangle (12,-0.9); \node[anchor=west] at (12.2,-1.2) {score $Y$};
+\draw[->] (0,-3.7) -- (10.5,-3.7) node[right] {time};
+\foreach \x/\l in {0/2008,4/2012,6/2014,8/2016,10/2018} \draw (\x,-3.6)--(\x,-3.8) node[below] {\l};
+\end{tikzpicture}
+\caption{Schematic of the walk-forward folds (not to scale of fold lengths). The stopping and scoring years are one year each; the training window starts in 2008 and expands.}
+\label{fig:wfscheme}
+\end{figure}
+
+\subsection{Copula stage}
+\label{sec:copula}
+
+Let $u_{i,s}=F_{i,s}(r_{i,s})$ be the PIT of the realized return under the forecast marginal of that day $s$. For day $t$:
+\begin{enumerate}
+\item A Gaussian or Student-$t$ copula is fitted by maximum likelihood to the PITs of the 500 days before $t$ (a \emph{rolling window}). It is \textbf{refit on the first trading day of each month}, using only earlier days, and held for that month. The PITs are used as given and are not re-ranked into pseudo-observations. For the $t$ copula the degrees of freedom are estimated as well.
+\item $N=10{,}000$ joint uniform draws are generated from the copula, with a seed that depends on the day.
+\item Each draw is mapped through day $t$'s forecast marginals, $r_{i,t}^{\text{sim}}=\mu_{i,t}+\sigma_{i,t}\,Q_{\nu_i,\lambda_i}(u_i)$, with $Q$ the skewed-$t$ quantile function.
+\item The simulated returns are aggregated to a portfolio loss (\Cref{sec:portret}) and $\VaR_\alpha$ and $\CVaR_\alpha$ are read off at $\alpha\in\{0.95,0.99\}$ as in \Cref{sec:background}.
+\end{enumerate}
+
+\subsection{Benchmarks}
+\label{sec:benchmarks}
+
+\begin{table}[H]
+\centering\small
+\caption{Benchmarks and LSTM models in the 13-model grid.}
+\label{tab:models}
+\begin{tabular}{llp{4.3cm}p{4cm}}
+\toprule
+\textbf{ID} & \textbf{Model} & \textbf{Marginals} & \textbf{Dependence} \\
+\midrule
+B1 & Historical simulation & Empirical, 500-day window & Empirical (portfolio losses) \\
+B2 & Copula on empirical marginals & Empirical CDF, rolling 500-day window & Gaussian / $t$ copula \\
+B3 & GARCH-copula & GARCH(1,1), skewed-$t$, monthly refit & Gaussian / $t$ copula \\
+F0--F3 & LSTM-copula & Seed-averaged skewed-$t$ LSTM, yearly refit & Gaussian / $t$ copula \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+B1 uses the equal-weight portfolio losses of the previous 500 days as scenarios. B2 rank-transforms the last 500 returns, fits the copula on the ranks, and maps draws through the empirical quantile function (so it has no tail beyond the observed data). B3 is ``the one to beat'': GARCH(1,1) with skewed-$t$ errors, with parameters re-estimated each month on all earlier data and held fixed for the month while the volatility is filtered daily. B1 has no copula, so the grid has $1+2\times 2+4\times 2=13$ models.
+
+\subsection{Portfolio return}
+\label{sec:portret}
+
+The portfolio is equal weight and rebalanced daily. The proposal writes the portfolio return as $R=w^\top r$ on log returns. Log returns do not add across assets, so we first convert each to a simple return $e^{r/100}-1$ and then average. For a daily-rebalanced equal-weight portfolio this is exact:
+\begin{equation}
+R_{t}=\frac1{10}\sum_{i=1}^{10}\left(e^{r_{i,t}/100}-1\right),\qquad L_t=-100\,R_t .
+\end{equation}
+This is a documented departure from the proposal (\Cref{sec:departures}).
+
+\subsection{Evaluation}
+\label{sec:evaluation}
+
+``Better CVaR'' means two things, tested separately: \emph{calibrated} (passes backtests) and \emph{sharper} (lower expected loss under a proper scoring rule).
+
+\begin{table}[H]
+\centering\small
+\caption{Evaluation metrics (see \Cref{sec:background} for the definitions).}
+\label{tab:metrics}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{5cm}>{\raggedright\arraybackslash}p{6cm}}
+\toprule
+\textbf{Level} & \textbf{Metric / test} & \textbf{Question answered} \\
+\midrule
+Marginal & Out-of-sample NLL, Diebold--Mariano; Ljung--Box, ARCH-LM, PIT KS; PIT histograms & Density forecast quality and tail calibration per asset \\
+Portfolio VaR & Kupiec, Christoffersen (independence and conditional coverage) & Right number of breaches, not clustered \\
+Portfolio CVaR & Acerbi--Szekely $Z_2$ & Is CVaR the right size on breach days? \\
+Ranking & FZ0 loss with Diebold--Mariano test & Which model is best, and is the gap significant? \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All backtests are run at the 95\% and 99\% levels, on the full period and separately on the February--April 2020 stress window (62 trading days). The backtests are implemented directly in \code{numpy}/\code{scipy} and unit-tested against hand-computed values.
+
+\subsection{Experimental protocol}
+\label{sec:protocol}
+
+The protocol is designed so that the test period is a true, one-shot out-of-sample evaluation.
+
+\begin{enumerate}
+\item \textbf{Fix the architecture first.} The LSTM settings (one layer, 32 units, 60-day window, learning rates, patience) were fixed before any feature-set comparison and not changed afterwards.
+\item \textbf{Selection period.} The feature sets F0--F3, the benchmarks and both copulas are compared on the walk-forward period 2013--2018, with portfolio backtests on 2015--2018 (\Cref{sec:selection}).
+\item \textbf{Freeze.} The configuration was frozen in commit \code{9700718} \emph{before any 2019+ forecast was produced}. At the same time the headline comparison was fixed: \textbf{F2-$t$} (LSTM with implied-volatility features, $t$ copula) against \textbf{B3-$t$} (GARCH-copula) on FZ0, at both levels.
+\item \textbf{Test period once.} The test period (2019 to June 2026) was run once. All other comparisons are secondary, and any further change to the models would be exploratory and must be labelled as such.
+\item \textbf{Sensitivity and supplementary runs} (DBC for USO, the reference paper's design, tail-shape drift) were run after the main test and do not feed back into it.
+\end{enumerate}
+
+\subsection{Departures from the proposal}
+\label{sec:departures}
+
+We list every departure explicitly, with the reason. The first six are documented in the repository's README and on the results pages. The last two are design refinements of an architecture that the proposal itself described as ``not fixed yet'', and are listed here for completeness.
+
+\begin{enumerate}
+\item \textbf{Walk-forward validation} over 2013--2018 instead of a single 2017--2018 split, because a single two-year validation set was too noisy to compare models reliably.
+\item \textbf{Portfolio return} averages simple returns (log returns converted first) instead of $w^\top r$ on log returns (\Cref{sec:portret}).
+\item \textbf{Seed-averaged marginal.} The LSTM forecast used downstream is the mean of the three seeds' forecast parameters.
+\item \textbf{The copula is fit on the PITs as given}, not re-ranked into pseudo-observations, since the PITs are already the copula's uniform margins.
+\item \textbf{GARCH refits monthly}, as in the proposal. The earlier F0 walk-forward page (\Cref{sec:wf-results}) used annual GARCH refits, so it is not exactly comparable with the later analysis.
+\item \textbf{Selection period.} A 500-day copula window cannot start before about January 2015, because the first out-of-sample forecasts are in January 2013. The configuration was therefore chosen on 2015--2018, and the 99\% tests there have low power.
+\item \textbf{Separate learning rate for $\nu$ and $\lambda$} (and a decaying learning rate), added after the first run showed that $\nu$ stayed at its start value.
+\item \textbf{No dropout.} The proposal's starting-point architecture mentioned dropout 0.2 and stated that the architecture was not yet fixed; the implemented network has a single LSTM layer without dropout.
+\end{enumerate}
+
+Choices the proposal leaves open: each asset's implied-volatility index follows the earlier version of the proposal (EFA, EEM and HYG use the VIX), and the reference-paper rerun splits its training sample 90/10 for early stopping and fits its copula on in-sample PITs (\Cref{sec:paper}).

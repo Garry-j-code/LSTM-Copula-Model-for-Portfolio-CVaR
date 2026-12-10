@@ -1,0 +1,24 @@
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Mean negative log-likelihood per day of each asset's marginal forecast, test period (2019--June 2026, 1{,}883 days) (lower is better).}\label{tab:test-nll}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{asset} & \textbf{F0} & \textbf{F1} & \textbf{F2} & \textbf{F3} & \textbf{GARCH} \\
+\midrule
+SPY & 1.318 & 1.324 & 1.310 & 1.319 & 1.353 \\
+QQQ & 1.652 & 1.630 & 1.622 & 1.629 & 1.652 \\
+IWM & 1.737 & 1.739 & 1.729 & 1.734 & 1.745 \\
+EFA & 1.354 & 1.353 & 1.356 & 1.346 & 1.372 \\
+EEM & 1.567 & 1.557 & 1.562 & 1.557 & 1.568 \\
+TLT & 1.357 & 1.331 & 1.333 & 1.335 & 1.336 \\
+LQD & 0.683 & 0.657 & 0.669 & 0.669 & 0.660 \\
+HYG & 0.405 & 0.382 & 0.382 & 0.381 & 0.406 \\
+GLD & 1.388 & 1.391 & 1.385 & 1.394 & 1.394 \\
+USO & 2.219 & 2.188 & 2.168 & 2.182 & 2.183 \\
+all assets & 1.368 & 1.355 & 1.352 & 1.354 & 1.367 \\
+\bottomrule
+\end{tabular}}
+\end{table}

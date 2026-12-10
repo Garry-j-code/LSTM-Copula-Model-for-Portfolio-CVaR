@@ -1,0 +1,15 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We built and evaluated a feature-enriched LSTM-copula model for one-day portfolio CVaR on ten ETFs, with a leakage-controlled protocol: a frozen configuration, a pre-registered headline comparison and a single run of the 2019--June 2026 test period.
+
+The main findings are:
+\begin{enumerate}
+\item \textbf{Volatility features, not the LSTM's form, improve per-asset forecasts.} With returns alone the LSTM only ties GARCH(1,1). With realized-volatility features it beats both (NLL $-0.013$ against the returns-only LSTM, $t=-5.1$; $t=-3.6$ to $-4.1$ against GARCH). Implied volatility adds a little, and macro variables add nothing.
+\item \textbf{The per-asset gain does not show up in portfolio CVaR.} The LSTM-copula with implied-volatility features and GARCH-copula are statistically indistinguishable on FZ0 at 95\% ($-0.018$, $t=-0.64$) and at 99\% ($+0.013$, $t=+0.17$).
+\item \textbf{The marginal model matters; the copula family does not.} GARCH marginals beat empirical marginals ($t=-2.0$ to $-2.3$), and Gaussian and $t$ copulas are nearly indistinguishable.
+\item \textbf{All models fail in the 2020 crash} and every model breaches too often and understates CVaR at 99\%; the test has little power at that level.
+\item \textbf{The results are robust to the checks we ran.} Replacing USO by DBC changes nothing, the tail shape does not drift persistently, and the reference paper's single-split design gives a worse per-asset forecast for a model that is never refit.
+\end{enumerate}
+
+For a practitioner, the lesson is that a well-specified volatility-filtered marginal (GARCH or an LSTM with volatility inputs) is the essential ingredient and the extra cost of a neural marginal model buys no measurable gain in portfolio risk accuracy on this data. As the proposal anticipated, a rigorous negative result against a strong classical benchmark is still a valid outcome. The report documents the departures from the proposal, the limits of the evidence, and the follow-up experiments that would test the explanations we could only conjecture.

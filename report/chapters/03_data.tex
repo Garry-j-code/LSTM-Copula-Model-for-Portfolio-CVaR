@@ -1,0 +1,114 @@
+\section{Data}
+\label{sec:data}
+
+\subsection{Assets}
+
+The portfolio consists of ten liquid ETFs that span the same asset classes as the reference paper but are named explicitly so that the study can be reproduced. The portfolio is \emph{equal weight and rebalanced daily}.
+
+\begin{table}[H]
+\centering\small
+\caption{The ten ETFs and the implied-volatility index used as the F2 feature for each.}
+\label{tab:assets}
+\begin{tabular}{llll}
+\toprule
+\textbf{Ticker} & \textbf{Asset class} & \textbf{Implied-vol index} & \textbf{Source} \\
+\midrule
+SPY & US large-cap equity & VIX & FRED \code{VIXCLS} \\
+QQQ & US technology equity & VXN & FRED \code{VXNCLS} \\
+IWM & US small-cap equity & RVX & FRED \code{RVXCLS} \\
+EFA & Developed ex-US equity & VIX & FRED \code{VIXCLS} \\
+EEM & Emerging-market equity & VIX & FRED \code{VIXCLS} \\
+TLT & Long US Treasuries & MOVE & Yahoo \code{\string^MOVE} \\
+LQD & Investment-grade credit & MOVE & Yahoo \code{\string^MOVE} \\
+HYG & High-yield credit & VIX & FRED \code{VIXCLS} \\
+GLD & Gold & GVZ & FRED \code{GVZCLS} \\
+USO & Crude oil & OVX & FRED \code{OVXCLS} \\
+\midrule
+DBC & Broad commodities (sensitivity run replacing USO) & OVX & FRED \code{OVXCLS} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{USO and the DBC swap.} USO changed its futures-roll methodology in 2020 and had a 1-for-8 reverse split on 29~April 2020 (Yahoo adjusts prices for it). Returns around April 2020, when front-month crude futures traded below zero, are not comparable with other years. USO is kept in the main portfolio and a sensitivity run replaces it by DBC (\Cref{sec:swap}). The implied-volatility index for each asset follows the earlier version of the proposal; EFA, EEM and HYG use the VIX. DBC, a broad commodity fund led by energy, uses OVX.
+
+\subsection{Data sources}
+
+\begin{table}[H]
+\centering\small
+\caption{Data sources and their use.}
+\label{tab:sources}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{7cm}}
+\toprule
+\textbf{Source} & \textbf{Series} & \textbf{Used for} \\
+\midrule
+Yahoo Finance (\code{yfinance}) & Adjusted OHLCV of the ten ETFs (and DBC) & Returns, realized and range-based volatility \\
+FRED (\code{fredapi}) & VIXCLS, VXNCLS, RVXCLS, GVZCLS, OVXCLS & Implied-volatility features \\
+Yahoo Finance & \code{\string^MOVE} (not on FRED) & Implied volatility for TLT and LQD \\
+FRED & T10Y2Y, BAA10Y & Yield-curve slope and credit spread (macro features) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cleaning and alignment}
+
+\begin{itemize}
+\item \textbf{Calendar.} Everything is aligned to the NYSE trading calendar (\code{pandas\_market\_calendars}). Duplicate dates, non-session dates and missing sessions are reported.
+\item \textbf{FRED gaps.} A trading day with no FRED value (for example a bond-market holiday while the NYSE is open) takes the most recent earlier value, for at most 5 days. Values are filled forward only, never backward and never interpolated.
+\item \textbf{Returns.} Daily log returns in percent from adjusted closes.
+\item \textbf{No outlier removal.} Extreme observations are exactly what the models must forecast, so none are removed or winsorized. Data-quality problems (non-positive prices, high below low, close outside the range, zero volume, largest moves) are printed in a report next to each ticker, not fixed.
+\end{itemize}
+
+\subsection{Sample splits}
+
+The sample runs from January 2008 to June 2026. It is split by \emph{forecast date}:
+
+\begin{table}[H]
+\centering\small
+\caption{Sample splits by forecast date.}
+\label{tab:splits}
+\begin{tabular}{llp{8.2cm}}
+\toprule
+\textbf{Split} & \textbf{Period} & \textbf{Role} \\
+\midrule
+Train & 2008--2016 & Fit the model and the feature scaler \\
+Validation & 2017--2018 & Early stopping, model selection (scored walk-forward from 2013, \Cref{sec:wf}) \\
+Test & 2019 -- June 2026 (1{,}883 days) & Run once, after the configuration is frozen \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The first usable training day is 3~January 2008 (2{,}266 training days to the end of 2016; the 60-day window and the longest rolling feature need history, so LSTM training starts around April 2008). The test period includes the 2020 COVID crash, the 2022 rate shock and the April 2025 sell-off.
+
+\subsection{Distribution checks on the training sample}
+\label{sec:distchecks}
+
+Before any forecasting, we checked on the 2008--2016 training sample whether the skewed Student-$t$ is a suitable distribution for each asset. The procedure is (i) summarise the raw returns, (ii) fit a GARCH(1,1) with normal errors and keep the standardized residuals $z_t$, and (iii) fit a normal, a Student-$t$ and a skewed-$t$ to $z_t$ by maximum likelihood and test whether the skew is needed with a likelihood-ratio test of $\lambda=0$.
+
+\input{tables/dist_raw}
+
+\Cref{tab:dist-raw} shows fat tails everywhere, to very different degrees: excess kurtosis runs from 1.3 (TLT) and 2.2 (USO) up to 13--15 for SPY and EEM, 34 for HYG and 85 for LQD. Every series shows volatility clustering (Ljung--Box on squared returns, $p<0.001$ for all ten).
+
+\input{tables/dist_garch}
+
+After GARCH(1,1) filtering (\Cref{tab:dist-garch}), clustering remains for five assets (Ljung--Box on $z_t^2$ rejects at 5\% for LQD, HYG, EEM, EFA and IWM). HYG's persistence $\alpha+\beta$ is $1.0000$ and USO's is $0.998$, so the stationarity condition holds only to rounding for HYG.
+
+\input{tables/dist_shock}
+
+\Cref{tab:dist-shock} gives the shock-distribution fits. The main conclusions are:
+\begin{itemize}
+\item \textbf{Skew is needed for every asset.} The likelihood-ratio test of $\lambda=0$ rejects at 5\% for all ten, below $0.002$ for eight of them (GLD, $p=0.037$, and USO, $p=0.010$, are the weakest cases).
+\item \textbf{The loss side is heavier for every asset.} $\hat\lambda$ is negative for all ten, from $-0.05$ (GLD) to $-0.14$ (IWM, EFA). This is the tail that CVaR depends on.
+\item \textbf{Tail heaviness varies a lot.} $\hat\nu$ is lowest for HYG (4.5), GLD (5.0) and LQD (5.9), about 6--7 for SPY, QQQ and EFA, and above 9 for EEM, USO, IWM and TLT, which are close to normal after filtering. A single $\nu$ per asset is a reasonable simplification for the near-normal assets and the tightest fit for the heavy-tailed ones.
+\item \textbf{The loss tail fits well; the gain tail is lighter than the model for most assets.} On the loss side the residual QQ plots follow the fitted skewed-$t$ out to about $-4$ to $-6$ for every asset, apart from two single days. On the gain side, SPY, QQQ, IWM, EFA, EEM, LQD and HYG fall below the line at the top. One $\nu$ per asset cannot give the two tails different heaviness. This matters little for CVaR, which depends on losses.
+\item \textbf{Two extreme days sit far outside the fitted tail.} LQD on 2008-09-16 (return $-6.6\%$, standardized residual $-11.7$) and HYG on 2008-09-15 ($-3.7\%$, residual $-11.0$), both in Lehman week after a very calm period. They are real market days from Yahoo's data and are kept; we did not check them against a second source, and an ETF price dislocation from its net asset value is possible. They matter for the 2008 training sample but not for the forecasts from 2013.
+\item \textbf{USO behaves differently.} Its squared returns stay autocorrelated at about 0.2 across 40 lags, a long-memory pattern GARCH(1,1) captures only through near-unit persistence.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{dist_SPY.png}
+\caption{Distribution checks for SPY on the training sample: QQ plot of raw returns against the normal (top left), autocorrelation of squared returns (top right), standardized GARCH residuals against the normal and fitted skewed-$t$ densities on a log scale (bottom left) and a QQ plot of the residuals against the fitted skewed-$t$ (bottom right). The same figure for the other nine assets is in \Cref{app:distfigs}.}
+\label{fig:dist-spy}
+\end{figure}
+
+These checks do not make a case for replacing the skewed-$t$ tails by a generalized Pareto fit: the loss tails fit except for two single days, and the lighter gain tail matters little for CVaR.

@@ -1,0 +1,24 @@
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{GARCH(1,1) with normal errors, fitted on the training sample.}\label{tab:dist-garch}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\textbf{asset} & \textbf{$\mu$} & \textbf{$\omega$} & \textbf{$\alpha$} & \textbf{$\beta$} & \textbf{$\alpha+\beta$} & \textbf{$z$ mean} & \textbf{$z$ std} & \textbf{LB(10) $z^2$ $p$} \\
+\midrule
+SPY & 0.0698 & 0.0302 & 0.1359 & 0.8431 & 0.9790 & $-$0.0466 & 0.9992 & 0.1995 \\
+QQQ & 0.0920 & 0.0373 & 0.1145 & 0.8630 & 0.9775 & $-$0.0473 & 0.9996 & 0.9790 \\
+IWM & 0.0696 & 0.0441 & 0.1050 & 0.8739 & 0.9789 & $-$0.0327 & 0.9998 & 0.0377 \\
+EFA & 0.0224 & 0.0261 & 0.1213 & 0.8720 & 0.9933 & $-$0.0249 & 0.9999 & 0.0255 \\
+EEM & 0.0149 & 0.0360 & 0.0970 & 0.8926 & 0.9896 & $-$0.0213 & 1.0000 & 0.0162 \\
+TLT & 0.0158 & 0.0202 & 0.0560 & 0.9224 & 0.9784 & 0.0064 & 0.9999 & 0.6853 \\
+LQD & 0.0350 & 0.0082 & 0.1601 & 0.8127 & 0.9729 & $-$0.0354 & 0.9994 & 0.0003 \\
+HYG & 0.0347 & 0.0057 & 0.1574 & 0.8426 & 1.0000 & $-$0.0490 & 1.0023 & 0.0005 \\
+GLD & 0.0077 & 0.0239 & 0.0551 & 0.9291 & 0.9842 & 0.0015 & 1.0002 & 0.4951 \\
+USO & $-$0.0184 & 0.0199 & 0.0650 & 0.9333 & 0.9983 & $-$0.0305 & 0.9994 & 0.2217 \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}{\footnotesize $z$ are the standardized residuals; LB(10) $z^2$: large $p$ means no clustering is left.}
+\end{table}

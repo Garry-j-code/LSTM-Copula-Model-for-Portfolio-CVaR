@@ -1,0 +1,38 @@
+\section{Implementation}
+\label{sec:impl}
+
+\subsection{Software stack}
+
+The project is a Python 3.11 package, \code{cvar}, with about 4{,}200 lines of Python across the library (\code{src/cvar}), the runnable scripts (\code{scripts/}) and the tests (\code{tests/}). It is built on open-source libraries with pinned versions: \code{PyTorch} \citep{paszke2019} for the LSTM, \code{arch} \citep{arch} for GARCH and the skewed-$t$ reference, \code{copulae} \citep{copulae} for the Gaussian and $t$ copulas, \code{statsmodels} for the Ljung--Box, ARCH-LM and HAC regressions, \code{scipy}/\code{numpy}/\code{pandas}, \code{yfinance} and \code{fredapi} for data, and \code{pandas\_market\_calendars} for the NYSE calendar.
+
+\subsection{Rules that protect the results}
+
+The repository's guidelines treat the following as invariants, since breaking any of them would silently invalidate the research:
+\begin{itemize}
+\item \textbf{No look-ahead.} A forecast for day $t$ uses only information available at the close of $t-1$. Windows for forecasting $t$ cover rows $t-60,\dots,t-1$; FRED gaps are filled forward only.
+\item \textbf{Fit on training data only.} Scalers and any other data-dependent transforms are fitted on rows up to the end of the fold's training period.
+\item \textbf{Do not touch the test period} for tuning, model selection or early stopping.
+\item \textbf{No outlier removal or winsorizing.} Data problems are reported, not fixed.
+\item \textbf{Units.} Returns are daily log returns in percent and model targets are unscaled.
+\end{itemize}
+
+\subsection{Testing}
+
+The suite has 126 \code{pytest} tests, all passing (run on 6~December 2026). The tests use synthetic data and need neither network access nor the API key. Where a test guards against leakage (for example the scaler, the walk-forward forecasts and the rolling copula), it was checked to fail on a deliberately leaky version of the code. The suite covers:
+\begin{itemize}
+\item \textbf{No look-ahead and alignment:} changing the data on day $t$ never changes an input used to forecast day $t$; each window ends the day before its forecast date; the scaler ignores data after the training period; walk-forward LSTM forecasts do not depend on later data; the rolling copula and the B1 and B3 benchmarks (including the monthly GARCH refit) are free of look-ahead.
+\item \textbf{Features, cleaning and configuration:} formulas and preset resolution; forward-fill limits and non-destructive reporting; the ten ETFs, their implied-volatility series and routing of \code{\string^} symbols to Yahoo.
+\item \textbf{Distribution and copula:} the skewed-$t$ CDF and inverse CDF match \code{arch} and invert each other; copula parameter recovery; calibrated VaR on synthetic data with known marginals.
+\item \textbf{Scoring and backtests:} NLL and diagnostics on a known model; Kupiec, Christoffersen, $Z_2$ and FZ0 against hand-computed values and against synthetic data with a known answer; they accept right forecasts and reject understated risk.
+\item \textbf{Tail drift and the paper setup:} the likelihood-ratio test keeps its size and detects heavier tails and changed skew; the 80/20 split and no-look-ahead for the single-fit models.
+\end{itemize}
+
+\subsection{Reproducibility and workflow}
+
+Each analysis script writes its tables, figures and a \code{README.md} to its own folder under \code{docs/results/}, starting with the command and commit hash that produced it; the hand-written \emph{Findings} section of each page survives re-runs. Heavy computations (forecasts, portfolio risk) are cached in \code{data/cache/} and skipped when finished. The portfolio study is run in three steps, each of which can be repeated:
+\begin{verbatim}
+python scripts/oos_forecasts.py --period selection   # LSTM F0-F3, GARCH
+python scripts/portfolio_risk.py --period selection  # 13 portfolio models
+python scripts/evaluate.py --period selection        # backtests, results page
+\end{verbatim}
+The \code{test} period uses the same commands with \code{--frozen}, and \code{--portfolio swap} selects the DBC sensitivity portfolio. Code and results were committed separately (code first, so that each results page records a clean commit hash), and the later work went through pull requests.
